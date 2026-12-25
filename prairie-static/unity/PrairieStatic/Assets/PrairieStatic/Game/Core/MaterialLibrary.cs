@@ -19,7 +19,7 @@ namespace PrairieStatic.Game
         readonly Dictionary<string, Material> _materials = new Dictionary<string, Material>(StringComparer.Ordinal);
         readonly Dictionary<string, Texture2D> _textures = new Dictionary<string, Texture2D>(StringComparer.Ordinal);
         readonly HashSet<string> _missing = new HashSet<string>(StringComparer.Ordinal);
-        Texture2D _white, _flat;
+        Texture2D _white, _flat, _clear;
 
         public IEnumerable<string> Names => _entries.Keys;
         public bool Has(string name) => name != null && _entries.ContainsKey(name);
@@ -64,7 +64,7 @@ namespace PrairieStatic.Game
             if (shader == null) { Debug.LogError("Shader PrairieStatic/" + kind + " is missing (material " + name + ")"); shader = Shader.Find("PrairieStatic/Lit"); }
             var m = new Material(shader) { name = name.Length > 0 ? name : "unnamed" };
             SaveNode c = e["color"]; Color color = c.Count >= 3 ? new Color(c[0].AsFloat, c[1].AsFloat, c[2].AsFloat, c.Count > 3 ? c[3].AsFloat : 1f) : Color.white;
-            m.SetColor(BaseColor, color); m.SetTexture(BaseMap, Texture(e.GetString("albedo")) ?? White); m.SetTexture(NormalMap, Texture(e.GetString("normal")) ?? Flat); m.SetTexture(MaskMap, Texture(e.GetString("mask")) ?? White);
+            m.SetColor(BaseColor, color); m.SetTexture(BaseMap, Texture(e.GetString("albedo")) ?? (kind == "Glass" ? Clear : White)); // on glass the albedo is what lies on it m.SetTexture(NormalMap, Texture(e.GetString("normal")) ?? Flat); m.SetTexture(MaskMap, Texture(e.GetString("mask")) ?? White);
             Vector2 tiling = Tiling(name); m.SetTextureScale(BaseMap, tiling);
             bool masked = e.GetString("mask") != null;
             m.SetFloat(Metallic, e.GetFloat("metallic", masked ? 1f : 0f)); m.SetFloat(Smoothness, e.GetFloat("smoothness", masked ? 1f : 0.35f)); m.SetFloat(NormalScale, e.GetFloat("normalScale", 1f)); m.SetFloat(Occlusion, e.GetFloat("occlusion", 1f));
@@ -84,6 +84,7 @@ namespace PrairieStatic.Game
             _textures[name] = t; return t;
         }
         public Texture2D White => _white != null ? _white : _white = Solid("white", new Color32(255, 255, 255, 255));
+        public Texture2D Clear => _clear != null ? _clear : _clear = Solid("clear", new Color32(0, 0, 0, 0));
         public Texture2D Flat => _flat != null ? _flat : _flat = Solid("flat normal", new Color32(128, 128, 255, 255));
         static Texture2D Solid(string name, Color32 c)
         {

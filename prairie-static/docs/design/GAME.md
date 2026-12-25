@@ -44,6 +44,9 @@ Rules:
 | `Include/PrairieLighting.hlsl` | frame | `PsSurface`, `PsShade`, `PsSun`, `PsLocalLights`, `PsFlashes`, `PsWet`, `PsDither` |
 | `Include/PrairieWind.hlsl` | land | `PsWind(xz)`, `PsGround(xz)`, `PsDamage(xz)`, `PsSway` |
 
+`Glass.shader` with `Include/SurfaceGlass.hlsl` (drops, cracks) serves every pane: windows, side glass, lamp lenses. Set `_Wetness`, `_Dust`, `_Fog` and up to four impacts `_Hit0.._Hit3` (place in metres on the pane,
+reach of the cracks, seed) with a property block. The windscreen with running water and wipers belongs to Effects, which can use the same functions.
+
 Opaque surfaces are lit without haze; the storm composite adds air, rain and cloud in front of them from depth. Transparent surfaces call `PsAirlight` themselves.
 
 ## Module briefs

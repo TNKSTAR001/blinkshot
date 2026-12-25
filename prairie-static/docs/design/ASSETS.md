@@ -39,6 +39,9 @@ not fetch from GitHub.
 | `floats`, `textures` | shader-specific extras by property name: `{"_FlakeScale": 40}`, `{"_FlakeMap": "veh_flake_n"}` | |
 | `notes` | anything a colleague should know | |
 
+For `Glass`, `color` is the tint of the pane and its alpha how strong the tint is (0 = clear), and `albedo` is what lies on the pane: its colour, and in its alpha how much it covers. Leave `albedo`
+out for clean glass. Lay glass UVs in metres with v up: drops and cracks are drawn at their real size.
+
 ## Textures
 
 `Resources/Textures/<set>_a.png|jpg` albedo (sRGB), `_n` normal (linear, OpenGL +Y), `_m` mask (linear: R metallic, G occlusion, B height, A smoothness, PNG). Power of two, 1K default, 2K for
