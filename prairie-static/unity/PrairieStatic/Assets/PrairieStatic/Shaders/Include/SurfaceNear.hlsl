@@ -37,9 +37,9 @@ float4 PsNearMirror(float3 positionWS, float3 direction, float alpha, float2 pix
     float2 foot = a.xy / a.w * 0.5 + 0.5, sky = b.xy / b.w * 0.5 + 0.5; float turn = PsDither(pixel), last = 0.0, before = a.w, met = 1.0;
     [loop] for (int i = 0; i < steps && i < 16; i++)
     {
-        float s = (i + 0.35 + 0.65 * turn) / steps, far = a.w / max(1.0 - s, 0.002); float2 uv = lerp(foot, sky, s); if (abs(uv.x - 0.5) > 0.5 || abs(uv.y - 0.5) > 0.5) break;
+        float s = (i + 0.7 + 0.3 * turn) / steps, far = a.w / max(1.0 - s, 0.002); float2 uv = lerp(foot, sky, s); if (abs(uv.x - 0.5) > 0.5 || abs(uv.y - 0.5) > 0.5) break;
         float behind = far - SAMPLE_TEXTURE2D_LOD(_PsNearTex, sampler_PointClamp, uv, 0.0).a;
-        if (behind > 0.015 * far && behind < far - before + 0.02 * far + 0.6)
+        if (behind > 0.01 * far && behind < (far - before) * 1.2 + 0.02 * far + 2.5)      // things are taken to be about as deep as a car
         {
             float low = last; met = s; [loop] for (int j = 0; j < 4; j++) { float m = 0.5 * (low + met); if (a.w / (1.0 - m) > SAMPLE_TEXTURE2D_LOD(_PsNearTex, sampler_PointClamp, lerp(foot, sky, m), 0.0).a) met = m; else low = m; }
             break;
@@ -53,7 +53,7 @@ float4 PsNearMirror(float3 positionWS, float3 direction, float alpha, float2 pix
     // Seen this flat, rough water smears a reflection far up and down but little sideways. It cannot smear below the line where things stand on the ground.
     float wide = 2.0 * alpha * met / b.w * _PsNearParams.z * _PsNearTexel.y; float4 h = mul(_PsNearMatrix, float4(direction.x, 0.0, direction.z, 0.0)); float ground = lerp(a.y, h.y / max(h.w, 0.05) * a.w, met) / a.w * 0.5 + 0.5;
     float top = min(at.y + wide, 0.995), bottom = max(at.y - wide, min(ground, at.y)), lod = log2(max(max(wide * max(direction.y, 0.06), (top - bottom) * 0.2) * _PsNearTexel.w, 1.0)); float3 c = 0.0;
-    [loop] for (int n = 0; n < 5; n++) c += SAMPLE_TEXTURE2D_LOD(_PsNearTex, sampler_LinearClamp, float2(at.x, lerp(bottom, top, (n + turn) * 0.2)), lod).rgb;
+    [loop] for (int n = 0; n < 5; n++) c += SAMPLE_TEXTURE2D_LOD(_PsNearTex, sampler_LinearClamp, float2(at.x, lerp(bottom, top, (n + 0.25 + 0.5 * turn) * 0.2)), lod).rgb;
     return float4(c * 0.2, sure);
 }
 #endif

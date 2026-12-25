@@ -72,9 +72,9 @@ Shader "PrairieStatic/ParticlePuff"
 
                 if (sheet > 1.5)
                 {
-                    // Flame: stands on its centre and stays upright; height in color.a, see FireFlames.
-                    float3 look = normalize(float3(toEye.x, 0.0, toEye.z) + 1e-5); right = normalize(cross(float3(0.0, 1.0, 0.0), look)); up = float3(0.0, 1.0, 0.0);
-                    size = float2(radius, v.shape.z * 0.5); centre += up * size.y;
+                    // A flame stands on its foot and leans in space, not on the screen: seen along the wind it is short and broad, seen across it long and torn.
+                    float3 look = normalize(float3(toEye.x, 0.0, toEye.z) + 1e-5); right = normalize(cross(look, float3(0.0, 1.0, 0.0))); up = float3(0.0, 1.0, 0.0);
+                    size = float2(radius, v.shape.z * 0.5); centre += up * size.y + v.axis.xyz * (corner.y * 0.5 + 0.5);
                 }
                 else
                 {
@@ -83,7 +83,7 @@ Shader "PrairieStatic/ParticlePuff"
                     {
                         // A long one lies along its axis as seen from here, and foreshortens when seen end on.
                         float stretch = sqrt(s2); float3 a = v.axis.xyz / stretch, flat = a - toEye * dot(a, toEye); float l = length(flat);
-                        right = l > 0.05 ? flat / l : right; up = cross(toEye, right); size.x = radius * sqrt(1.0 + (stretch * stretch - 1.0) * l * l);
+                        right = l > 0.05 ? flat / l : right; up = cross(right, toEye); size.x = radius * sqrt(1.0 + (stretch * stretch - 1.0) * l * l);
                     }
                     else { float s = sin(v.shape.z), c = cos(v.shape.z); float3 r = right * c + up * s; up = up * c - right * s; right = r; }
                 }
@@ -97,7 +97,8 @@ Shader "PrairieStatic/ParticlePuff"
                 if (sheet > 1.5)
                 {
                     for (i = 0; i < 6; i++) side[i] = 0.0;
-                    side[0] = albedo * through * _FlameLight; side[1] = v.axis.xyz; side[2] = float3(v.axis.w, v.color.a, size.y / max(size.x, 1e-3));
+                    side[0] = albedo * through * _FlameLight; float tall = max(v.shape.z, 0.05), wide = max(2.0 * radius, 0.05);
+                    side[1] = float3(clamp(dot(v.axis.xyz, right) / wide, -1.1, 1.1), saturate(length(v.axis.xyz) / tall * 0.45), v.axis.w); side[2] = float3(v.shape.y, v.color.a, tall / wide);
                 }
                 else
                 {
@@ -143,13 +144,14 @@ Shader "PrairieStatic/ParticlePuff"
                 if (i.cell.z > 1.5)
                 {
                     // left.xyz: lean at the tip in widths, tear, seed. top.x frame number, top.y strength, top.z height over width.
-                    float y = uv.y, lean = i.left.x, seed = i.left.z, t = i.top.x; float2 q = uv;
+                    float y = uv.y, tear = i.left.y, seed = i.left.z, t = i.top.x; float2 q = uv;
                     float2 n = float2(q.x * 2.2, q.y * 1.5 * i.top.z - t * 0.085) + seed * 17.3; float a = Noise(n * 1.3), b = Noise(n * 2.9 + 7.7);
-                    q.x = (q.x - 0.5) * lerp(1.0 + 0.9 * abs(lean), 1.0, 0.0) + 0.5 - lean * y * y * 0.62 + (a - 0.5) * (0.10 + 0.26 * i.left.y) * y; q.y = y + (b - 0.5) * 0.10 * y;
+                    // The quad is sheared straight; hot gas rises first and is laid over later, so the picture inside it is bent the other way low down.
+                    q.x += i.left.x * 0.5 * (y - y * y) + (a - 0.5) * (0.10 + 0.26 * tear) * y; q.y = y + (b - 0.5) * 0.10 * y;
                     if (frac(seed * 5.31) > 0.5) q.x = 1.0 - q.x;
                     float f = floor(t), k = t - f; half4 c0 = Flame(q, f, i.uv.w), c1 = Flame(q, f + 1.0, i.uv.w), c = lerp(c0, c1, k);
                     // Holes eaten by the wind, larger toward the tip, and nothing at the rim of the cell.
-                    float eaten = smoothstep(0.0, 0.35, c.a - (a * 0.65 + b * 0.35) * y * (0.25 + 0.75 * i.left.y)); float rim = saturate((0.5 - abs(q.x - 0.5)) * 12.0) * saturate((1.0 - q.y) * 5.0) * saturate(q.y * 14.0 + 0.25);
+                    float eaten = smoothstep(0.0, 0.35, c.a - (a * 0.65 + b * 0.35) * y * (0.25 + 0.75 * tear)); float rim = saturate((0.5 - abs(q.x - 0.5)) * 12.0) * saturate((1.0 - q.y) * 5.0) * saturate(q.y * 14.0 + 0.25);
                     float cover = c.a * eaten * rim * fade * i.top.y; float3 hot = c.rgb * c.rgb * i.right.rgb * (cover * 1.15);
                     return half4(hot + haze * cover * 0.35, cover * 0.55);
                 }

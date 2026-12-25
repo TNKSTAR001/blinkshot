@@ -27,10 +27,10 @@ namespace PrairieStatic.Sim
                 case SimEventType.ConductorFailed: case SimEventType.PoleFailed: Remember(ReportKind.PowerLine, e, e.Subject); if (e.Type == SimEventType.ConductorFailed) Say("chaser.wire", 1, _delay.Range(3f, 8f), 30, e.Id, 400); break;
                 case SimEventType.FeederDeenergized: if (e.Subject.Id == _relayFeeder) { Say("chaser.dark", 1, _delay.Range(5f, 12f), 40, e.Id, 300); Say("dispatch.dark", 1, _delay.Range(35f, 70f), 120, e.Id, 300); } else if (_hasTown) Say("dispatch.dark.town", 1, _delay.Range(20f, 45f), 120, e.Id, 300); break;
                 case SimEventType.FeederRestored: if (!_hasTown) break; Unsay("dispatch.dark"); Say(e.Subject.Id == _relayFeeder ? "dispatch.lit" : "dispatch.lit.town", 1, _delay.Range(15f, 40f), 120, e.Id, 60); break;
-                case SimEventType.BridgeClosed: Remember(ReportKind.BridgeStatus, e, e.Subject); Unsay("crew.near"); Say(e.Cause == CauseKind.Water ? "crew.shut.river" : e.Cause == CauseKind.Wind && !GroundNear(e.Position.XZ, 6000f) ? "crew.shut.wind" : GroundNear(e.Position.XZ, 9000f) ? "crew.shut.tornado" : "crew.shut.other", 2, _delay.Range(3f, 9f), 90, e.Id, 10); break;
-                case SimEventType.BridgeReopened: Say("crew.open", 2, _delay.Range(5f, 12f), 90, e.Id, 10); break;
-                case SimEventType.CrossingFlooded: Remember(ReportKind.Flooding, e, e.Subject); Say("dispatch.ford.closed", 2, _delay.Range(15f, 40f), 120, e.Id, 60); if (_floodAt < 0 && !IsFlooded()) { _floodAt = _ctx.Time + _delay.Range(70f, 130f); _floodCause = e.Id; } break;
-                case SimEventType.CrossingCleared: _floodAt = -1; Unsay("dispatch.ford"); Say("dispatch.ford.open", 1, _delay.Range(30f, 80f), 120, e.Id, 60); for (int i = 0; i < _warnings.Count; i++) if (_warnings[i].Active && _warnings[i].Kind == WarningKind.FlashFlood) End(i, "the water has gone down"); break;
+                case SimEventType.BridgeClosed: Remember(ReportKind.BridgeStatus, e, e.Subject); Unsay("crew.near"); Say(e.Cause == CauseKind.Water ? "crew.shut.river" : e.Cause == CauseKind.Wind && !GroundNear(e.Position.XZ, 6000f) ? "crew.shut.wind" : GroundNear(e.Position.XZ, 9000f) ? "crew.shut.tornado" : "crew.shut.other", 2, _delay.Range(3f, 9f), 90, e.Id, 10); NoWayOver(e.Id); break;
+                case SimEventType.BridgeReopened: Unsay("dispatch.only"); Say("crew.open", 2, _delay.Range(5f, 12f), 90, e.Id, 10); break;
+                case SimEventType.CrossingFlooded: Remember(ReportKind.Flooding, e, e.Subject); Say("dispatch.ford.closed", 2, _delay.Range(15f, 40f), 120, e.Id, 60); if (_floodAt < 0 && !IsFlooded()) { _floodAt = _ctx.Time + _delay.Range(70f, 130f); _floodCause = e.Id; } NoWayOver(e.Id); break;
+                case SimEventType.CrossingCleared: _floodAt = -1; Unsay("dispatch.only"); Unsay("dispatch.ford"); Say("dispatch.ford.open", 1, _delay.Range(30f, 80f), 120, e.Id, 60); for (int i = 0; i < _warnings.Count; i++) if (_warnings[i].Active && _warnings[i].Kind == WarningKind.FlashFlood) End(i, "the water has gone down"); break;
                 case SimEventType.RoadClosed: case SimEventType.RoadReopened: Road(e); break;
                 case SimEventType.FireIgnited: Remember(ReportKind.Fire, e, e.Subject); if (_hasTown) Say("dispatch.smoke", 1, _delay.Range(60f, 130f), 120, e.Id, 300); break;
                 case SimEventType.SectionCollapsed: Remember(ReportKind.Damage, e, new EntityRef(e.Subject.Kind == EntityKind.StructureComponent ? EntityKind.Structure : e.Subject.Kind, e.Subject.Id)); if (_hasTown && !Rubble(e.Subject.Id)) Say("dispatch.damage", 1, _delay.Range(60f, 120f), 120, e.Id, 400); break;
@@ -45,6 +45,11 @@ namespace PrairieStatic.Sim
         bool Out(int vortex) { IReadOnlyList<VortexState> v = _ctx.Vortices.Live; for (int i = 0; i < v.Count; i++) if (v[i].Id == vortex) return v[i].Kind == VortexKind.Tornado; return true; }
         bool GroundNear(Vec2 at, float reach) { IReadOnlyList<VortexState> v = _ctx.Vortices.Live; for (int i = 0; i < v.Count; i++) if (v[i].ReachesSurface && v[i].Kind == VortexKind.Tornado && Vec2.Distance(v[i].Foot.XZ, at) < reach) return true; return false; }
         bool IsFlooded() { for (int i = 0; i < _warnings.Count; i++) if (_warnings[i].Active && _warnings[i].Kind == WarningKind.FlashFlood) return true; return false; }
+        /// <summary>Says so when the last road over the river has just closed.</summary>
+        void NoWayOver(int cause)
+        {
+            RoadDef[] roads = _ctx.District.Roads; int ways = 0; for (int i = 0; i < roads.Length; i++) if (roads[i].BridgeId >= 0 || roads[i].LowWaterCrossing) { ways++; if (!_ctx.Roads.GetStatus(roads[i].Id).Closed) return; } if (ways > 1) Say("dispatch.only", 2, _delay.Range(30f, 60f), 120, cause, 240);
+        }
         /// <summary>A shed nobody lives in does not bring calls to the county.</summary>
         bool Rubble(int structure) { ResidentDef[] r = _ctx.District.Residents; for (int i = 0; i < r.Length; i++) if (r[i].HomeStructure == structure) return false; return true; }
 

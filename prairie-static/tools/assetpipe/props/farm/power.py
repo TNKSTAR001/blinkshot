@@ -69,7 +69,7 @@ def insulator(c, h=.13, d=.140, rec='porcelain'):
     return m, np.asarray(c, float) + A(0, h * .75, 0)
 def bushing(c, h, core, shed, n=5, tilt=0.0, axis='x', rec='porcelaingrey', segs=10):
     """Porcelain with n thin sheds and a stud on top, foot at c."""
-    p = h / n; pr = sum([[(core * 1.1, p * i), (shed * (1 - .05 * i), p * i + p * .20), (shed * (1 - .05 * i) * .97, p * i + p * .30), (core, p * i + p * .52)] for i in range(n)], []) + [(core, h)] if D(0) else [(core * 1.2, 0), (shed * .86, h * .25), (shed * .74, h * .8), (core * .9, h)] if D(1) else [(shed * .8, 0), (core, h)]
+    p = h / n; pr = sum([[(core * 1.1, p * i), (shed * (1 - .05 * i), p * i + p * .24), (core, p * i + p * .50)] for i in range(n)], []) + [(core, h)] if D(0) else [(core * 1.2, 0), (shed * .86, h * .25), (shed * .74, h * .8), (core * .9, h)] if D(1) else [(shed * .8, 0), (core, h)]
     with use('farm_yard', rec, 1.4): m = lathe(pr, S(segs, 5), cap1=True, angle=34)
     with use('farm_yard', 'alu'): m = join([m, cyl(.010, .05, 6, lo=4, cap0=False).move(0, h + .022, 0) if D(1) else None])
     return m.rot(axis, tilt).move(*c)
@@ -94,7 +94,7 @@ def crossarm(M):
     for k, x in zip('cba', (-1.10, .40, 1.10)):                                                                  # file X runs to the left, the engine mirrors it
         ins, g = insulator((x, h / 2 + .125, z)); M.add('arm', ins, pin(x, z, h / 2, h / 2 + .16), tie(g)); M.node('wire_' + k, g)
     M.ground = None; M.dust = .5
-paint.RECIPES['armwood'] = lambda c: paint.lumber(c, .85, '#c9b08c', .25)
+paint.RECIPES['armwood'] = lambda c: paint.lumber(c, 1.0, '#c4b49c', .25)
 
 @model('pole_top_single', 'yard')
 def pole_top(M):
@@ -162,7 +162,7 @@ def recloser(M):
     names = 'cba'
     for i, x in enumerate((-.20, 0, .20)):
         for j, s in enumerate((-1, 1)):
-            c = A(x, .135, zc + s * .10); M.add('tank', bushing(c, .34, .026, .054, 6, s * 24, 'x', segs=9)); top = c + A(0, .385 * np.cos(np.radians(24)), s * .385 * np.sin(np.radians(24)))
+            c = A(x, .135, zc + s * .10); M.add('tank', bushing(c, .34, .027, .056, 5, s * 24, 'x', segs=9)); top = c + A(0, .385 * np.cos(np.radians(24)), s * .385 * np.sin(np.radians(24)))
             M.node(f'wire_{names[i]}{j + 1}', top)
     M.node('lever', (0, -.37, zc + d / 2 + .045))
     with use('farm_yard', 'yellow', 1.6): M.add('lever', beam(A(0, -.365, zc + d / 2 + .045), A(0, -.50, zc + d / 2 + .10), .022, .008, .002), tube(np.stack([.026 * np.cos(np.linspace(0, 2 * np.pi, 11)), -.525 + .026 * np.sin(np.linspace(0, 2 * np.pi, 11)), 0 * np.linspace(0, 1, 11) + zc + d / 2 + .110], 1), .006, 5, caps=False) if D(0) else box(.05, .05, .01, 0, (0, -.525, zc + d / 2 + .11)))

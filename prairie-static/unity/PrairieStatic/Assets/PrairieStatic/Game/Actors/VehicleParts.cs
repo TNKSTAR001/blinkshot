@@ -55,6 +55,7 @@ namespace PrairieStatic.Game.Actors
     internal sealed class VehicleJoint
     {
         public readonly Transform Node; public readonly Vector3 RestPosition; public readonly Quaternion RestRotation;
+        public static VehicleJoint Of(Transform node) => new VehicleJoint(node);
         VehicleJoint(Transform node) { Node = node; RestPosition = node.localPosition; RestRotation = node.localRotation; }
 
         public static VehicleJoint Find(ModelInstance m, params string[] names)

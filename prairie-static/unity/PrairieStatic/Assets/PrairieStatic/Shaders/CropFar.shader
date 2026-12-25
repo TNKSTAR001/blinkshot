@@ -69,27 +69,27 @@ Shader "PrairieStatic/CropFar"
                 float4 tops : TEXCOORD1;         // rgb colour of the heads, w how closely they stand
                 float4 deep : TEXCOORD2;         // rgb colour below, w depth under the tops m
                 float4 bend : TEXCOORD3;         // lean now, lean for good
-                float4 mix : TEXCOORD4;          // pale, flat, sun, unused
+                float2 mix : TEXCOORD4;          // share lying flat, sun
                 float3 land : TEXCOORD5;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
             Varyings Vert(Attributes v)
             {
                 Varyings o; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); Spot s = FindSpot(v); float2 xz = s.positionWS.xz; o.positionCS = TransformWorldToHClip(s.positionWS);
-                float4 share = PsCropShares(s.damage); o.positionWS = float4(s.positionWS, s.top > 0.03 ? 1.0 : 0.0); o.tops = float4(PsCropColor(s.cover, xz, 0.96, s.damage), smoothstep(0.05, 0.6, s.cover.density)); o.deep = float4(PsCropColor(s.cover, xz, 0.45, s.damage) * float3(1.16, 1.0, 1.16), s.sink);   // stems with the dry leaves on them
-                o.bend = float4(s.pose.lean, s.pose.lie); o.mix = float4(s.pose.pale, share.y, PsPlantSun(s.positionWS + float3(0.0, 0.08, 0.0)), 0.0); o.land = PsLandNormal(xz); return o;
+                PsCanopy c = PsCanopyAt(s.cover, xz, s.damage, s.pose, s.sink, PsPlantSun(s.positionWS + float3(0.0, 0.08, 0.0)));
+                o.positionWS = float4(s.positionWS, s.top > 0.03 ? 1.0 : 0.0); o.tops = float4(c.tops, c.thick); o.deep = float4(c.deep, c.sink); o.bend = float4(c.lean, c.lie); o.mix = float2(c.flat, c.sun); o.land = PsLandNormal(xz); return o;
             }
             half4 Frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i); float3 look = _WorldSpaceCameraPos.xyz - i.positionWS.xyz; float far = length(look); look /= max(far, 1e-3); float2 xz = i.positionWS.xz - i.bend.xy * 0.3;
-                PsCanopy c; c.tops = lerp(i.tops.rgb, i.tops.rgb * 1.22 + float3(0.05, 0.045, 0.03), i.mix.x); c.deep = i.deep.rgb; c.thick = i.tops.w; c.lean = i.bend.xy; c.lie = i.bend.zw; c.pale = i.mix.x; c.flat = i.mix.y; c.sun = i.mix.z;
+                PsCanopy c; c.tops = i.tops.rgb; c.deep = i.deep.rgb; c.thick = i.tops.w; c.lean = i.bend.xy; c.lie = i.bend.zw; c.pale = 0.0; c.flat = i.mix.x; c.sun = i.mix.y;
                 // On the wall at the edge of a field the eye looks in from the side: stems with dark gaps between them, heads only at the top.
                 float3 face = normalize(cross(ddy(i.positionWS.xyz), ddx(i.positionWS.xyz)) + float3(0.0, 1e-5, 0.0)); face *= dot(face, look) < 0.0 ? -1.0 : 1.0; float wall = smoothstep(0.55, 0.85, 1.0 - abs(face.y)); float3 land = normalize(lerp(normalize(i.land), face, wall));
-                float low = saturate(1.0 - i.positionWS.w) * wall, pixel = _PsCropView.x * far, flatPixel = pixel / max(abs(look.y), 0.12); c.tops = lerp(c.tops, c.deep, smoothstep(0.12, 0.35, low)); c.sink = i.deep.w + low * 0.25;
+                float low = saturate(1.0 - i.positionWS.w) * wall, pixel = _PsCropView.x * far, flatPixel = pixel / max(abs(look.y), 0.12); c.tops = lerp(c.tops, c.deep, smoothstep(0.12, 0.35, low)); c.sink = low * 0.25; float under = saturate(i.deep.w / 0.16);
                 // Grain: heads that stand up into the light and gaps between them, each scale fading out as it falls below a pixel.
                 float g = (PsBumps(xz * 17.0) - 0.5) * saturate(0.16 / flatPixel - 0.6) + (PsBumps(xz * 5.3 + 11.0) - 0.5) * 0.8 * saturate(0.5 / flatPixel - 0.4) + (PsBumps(xz * 1.45 + 5.0) - 0.5) * 0.55 * saturate(1.8 / flatPixel - 0.4);
                 float2 stems = float2(dot(i.positionWS.xz, float2(face.z, -face.x)), i.positionWS.y); float streak = (PsBumps(stems * float2(58.0, 5.0)) - 0.5) * 1.5 * saturate(0.03 / pixel - 0.3) + (PsBumps(stems * float2(9.0, 1.3) + 3.0) - 0.5) * 0.9 * saturate(0.2 / pixel - 0.3); g = lerp(g, streak, wall);
-                c.sink = max(c.sink - g * 0.09, 0.0); float3 color = PsShadeCanopy(c, i.positionWS.xyz, look, land) * (1.0 + 0.55 * g);
+                c.sink = max(c.sink - g * 0.09, 0.0); float3 color = PsShadeCanopy(c, i.positionWS.xyz, look, land) * ((1.0 + 0.55 * g) * lerp(1.0, 0.72, under));
                 return half4(color, 1.0);
             }
             ENDHLSL

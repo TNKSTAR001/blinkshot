@@ -150,6 +150,14 @@ struct PsCanopy
     float  sun;            // PsPlantSun
 };
 
+/// The stand at a spot, for PsShadeCanopy.
+PsCanopy PsCanopyAt(PsCover cover, float2 xz, float4 damage, PsCropPose pose, float sink, float sun)
+{
+    PsCanopy c; float4 share = PsCropShares(damage); c.tops = PsCropColor(cover, xz, 0.96, damage); c.tops = lerp(c.tops, c.tops * 1.22 + float3(0.05, 0.045, 0.03), pose.pale);
+    c.deep = PsCropColor(cover, xz, 0.45, damage) * float3(1.16, 1.0, 1.16);   // stems with the dry leaves on them
+    c.thick = smoothstep(0.05, 0.6, cover.density); c.sink = sink; c.lean = pose.lean; c.lie = pose.lie; c.pale = pose.pale; c.flat = share.y; c.sun = sun; return c;
+}
+
 /// Light leaving a canopy, without grain. The eye looks between the heads as deep as its angle allows; sky and sun come in by the same rule, so
 /// a field is all glowing heads at eye height and shows its shade from the air. The numbers are fitted to full stands of single stems drawn by
 /// Crop.shader, for eyes from 1.7 to 14 m up and all round the compass (3 per cent off on average).

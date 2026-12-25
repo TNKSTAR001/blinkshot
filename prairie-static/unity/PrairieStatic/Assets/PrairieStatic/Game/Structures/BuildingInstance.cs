@@ -15,6 +15,7 @@ namespace PrairieStatic.Game.Structures
         public readonly StructureInstance S; public readonly BuildingMeshes M; public readonly BuildingState State; public readonly Transform Root;
         /// <summary>Metres from the camera to the nearest part of the building that is still somewhere.</summary>
         public float Distance = 1e6f; public bool Near, RoomsShown; public int Moving => _moving.Count;
+        public bool Shows(Layer l) { MeshRenderer r = _render[(int)l]; return r != null && r.enabled && r.shadowCastingMode != ShadowCastingMode.ShadowsOnly; }
 
         readonly MeshRenderer[] _render = new MeshRenderer[(int)Layer.Count]; readonly Dictionary<string, Material> _materials = new Dictionary<string, Material>(StringComparer.Ordinal); readonly GameContext _g; readonly StructuresMaterials _kit;
         readonly ComponentStatus[] _status; readonly Vector3[] _shift, _before, _now; readonly Quaternion[] _turn, _beforeTurn, _nowTurn; readonly float[] _changed; readonly bool[] _active; readonly List<int> _moving = new List<int>(); readonly int[][] _covers; readonly int[] _behind; readonly float[] _roomLight; readonly float[] _roomArea;

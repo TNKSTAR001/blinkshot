@@ -189,7 +189,7 @@ class CSharp(SmallProject):
         self.assertIn("Feature 'file-scoped namespace' is not available in C# 9.0", self.compile('namespace Demo;\nclass Thing { }\n')[1])
 
     def test_mistakes_are_found(self):
-        good, said = self.compile('class Thing : UnityEngine.MonoBehaviour\n{\n    UnityEngine.Rigidbody body;\n    void Start() { transform.Banana(); UnityEditor.AssetDatabase.Refresh(); }\n}\n')
+        good, said = self.compile('class Thing : UnityEngine.MonoBehaviour\n{\n    void Start() { transform.Banana(); GetComponent<UnityEngine.Rigidbody>(); UnityEditor.AssetDatabase.Refresh(); }\n}\n')
         self.assertFalse(good)
         for mistake in ('Banana', "'Rigidbody'", "'UnityEditor'"):  # the physics module is not in the manifest, and a player has no UnityEditor
             self.assertIn(mistake, said)

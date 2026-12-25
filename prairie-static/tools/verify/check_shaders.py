@@ -22,7 +22,7 @@ import sys
 import time
 
 sys.dont_write_bytecode = True
-from unityref import ASSETS, EDITOR_VERSION, HERE, relative, unity_data  # noqa: E402
+from unityref import ASSETS, EDITOR_VERSION, HERE, read_json, relative, unity_data  # noqa: E402
 
 SHADERS = os.path.join(ASSETS, 'PrairieStatic', 'Shaders')
 SAMPLES = os.path.join(HERE, 'samples')
@@ -316,7 +316,7 @@ def check(files, unity, work, quick):
     include = library(unity, work)
     os.makedirs(os.path.join(work, 'shaders'), exist_ok=True)
     cache = os.path.join(work, 'shaders-passed.json')
-    known = json.load(open(cache, encoding='utf-8')) if os.path.exists(cache) else {}
+    known = read_json(cache) if os.path.exists(cache) else {}
     problems, jobs, names = [], [], {}
     for file in files:
         try:

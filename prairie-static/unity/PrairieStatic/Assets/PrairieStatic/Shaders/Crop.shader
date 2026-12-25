@@ -9,6 +9,7 @@ Shader "PrairieStatic/Crop"
         _TileSize ("Side of the basic tile, m", Float) = 0.5715
         _FullHeight ("Height the tile was modelled at, m", Float) = 0.85
         _AwnWidth ("Half width of an awn in this mesh, m", Float) = 0.00026
+        _Melt ("0 = every head is lit on its own, 1 = heads show the light of the whole stand", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -23,7 +24,7 @@ Shader "PrairieStatic/Crop"
         #include "Include/LandCrop.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
-        float _TileSize, _FullHeight, _AwnWidth;
+        float _TileSize, _FullHeight, _AwnWidth, _Melt;
         CBUFFER_END
         float4 _PsCropView;   // x size of a pixel at 1 m, y share of the stems kept far away, z and w distances over which they thin out
 
@@ -35,6 +36,7 @@ Shader "PrairieStatic/Crop"
             float4 normalWS   : TEXCOORD1;   // w sun that gets this deep into the stand
             float4 albedo     : TEXCOORD2;   // w sky that gets this deep
             float4 through    : TEXCOORD3;   // rgb light that comes through, w cloud
+            float3 mass       : TEXCOORD4;   // finished light of the stand as a whole
             UNITY_VERTEX_INPUT_INSTANCE_ID
         };
 
@@ -109,14 +111,23 @@ Shader "PrairieStatic/Crop"
                 float sky = lerp(1.0, 0.08 + 0.92 * exp(-max(depth, 0.0) * 4.0), thick), through = exp(-max(depth + 0.03, 0.0) * 1.15 / sun), dice = s.dice.w * 0.75 + 0.25 * PsBumps(float2(p.positionWS.y * 31.0, s.dice.y * 50.0));
                 float fuzzy = saturate(_PsCropView.x * distance(p.positionWS, _WorldSpaceCameraPos.xyz) / 0.016 - 0.25), lit = lerp(1.0, lerp(smoothstep(dice - 0.16, dice + 0.16, through), through, 0.75 * fuzzy), thick);   // single heads melt together far away
                 float glow = awn ? 1.45 : husk ? 0.20 : leaf ? 0.75 : 0.06;
-                o.albedo = float4(c, sky); o.normalWS = float4(p.normalWS, lit); o.through = float4(c * glow, PsPlantSun(p.positionWS)); return o;
+                o.albedo = float4(c, sky); o.normalWS = float4(p.normalWS, lit); o.through = float4(c * glow, PsPlantSun(p.positionWS)); o.mass = 0.0;
+                if (_Melt > 0.01)
+                {
+                    // A coarse mesh has a fraction of the heads and next to no awns. Lit one by one they would come out too dark, so they carry the
+                    // light the full stand would send to the eye, brighter at the tip, each head a little different.
+                    PsCanopy k = PsCanopyAt(s.cover, s.root.xz, s.damage, s.pose, 0.0, o.through.w); float3 look = normalize(_WorldSpaceCameraPos.xyz - p.positionWS);
+                    o.mass = PsShadeCanopy(k, p.positionWS, look, PsLandNormal(s.root.xz)) * (lerp(0.42, 1.36, smoothstep(0.70, 0.98, h)) * (0.70 + 0.60 * s.dice.w));
+                }
+                return o;
             }
             half4 Frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
+                if (_Melt > 0.99) return half4(i.mass, 1.0);
                 PsSurface s; s.positionWS = i.positionWS; s.viewWS = normalize(_WorldSpaceCameraPos.xyz - i.positionWS); s.normalWS = s.vertexNormalWS = normalize(i.normalWS.xyz); s.albedo = i.albedo.rgb; s.occlusion = i.albedo.a; s.sunVisibility = i.normalWS.w; s.transmission = i.through.rgb;
                 s.cloud = i.through.a; s.smoothness = 0.35; s.metallic = 0.0; s.reflectance = 0.03; s.coat = 0.0; s.coatSmoothness = 0.0; s.emission = 0.0;
-                return half4(PsShadePlant(s), 1.0);
+                return half4(lerp(PsShadePlant(s), i.mass, _Melt), 1.0);
             }
             ENDHLSL
         }

@@ -36,7 +36,8 @@ namespace PrairieStatic.Sim
             switch (part)
             {
                 case VehiclePart.DoorFL: case VehiclePart.DoorFR: case VehiclePart.DoorRL: case VehiclePart.DoorRR:
-                    if (to > 0.55f) Raise(r, ctx, part - VehiclePart.DoorFL + VehiclePart.GlassFL, 1f, at, cause, source, why, null); // Crushed shut it stays where it is; only an open door, or one the wind has by the hinge, comes off.
+                    if (to > 0.55f) Raise(r, ctx, part - VehiclePart.DoorFL + VehiclePart.GlassFL, 1f, at, cause, source, why, null);
+                    // Crushed shut it stays where it is; only an open door, or one the wind has by the hinge, comes off.
                     if (done && (cause == CauseKind.Wind || s.DoorOpen[(int)part] > 0.05f)) Lose(r, ctx, part, why); break;
                 case VehiclePart.Hood: if (to > 0.55f) _hoodSprung = true; if (done && (cause == CauseKind.Wind || s.DoorOpen[(int)part] > 0.05f)) Lose(r, ctx, part, why); break;
                 case VehiclePart.Roof:

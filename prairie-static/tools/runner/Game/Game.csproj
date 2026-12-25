@@ -20,6 +20,7 @@
     <NoWarn>$(NoWarn);CS1591;CS0649;CS0414;CS0618</NoWarn>
     <G>$(UnityAssets)/Game</G>
     <Leave>+$(Without)+</Leave>
+    <SimulationProject Condition="'$(SimulationProject)' == ''">Simulation.csproj</SimulationProject>
   </PropertyGroup>
   <!-- One line per view: left out by name, or because the file that holds it is not there. -->
   <PropertyGroup>
@@ -65,7 +66,7 @@
     <Compile Include="Host/**/*.cs" LinkBase="Host" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="Simulation.csproj" />
+    <ProjectReference Include="$(SimulationProject)" />
     <ProjectReference Include="$(RunnerRoot)UnityShim/UnityShim.csproj" />
     <ProjectReference Include="$(RunnerRoot)UnityShimUi/UnityShimUi.csproj" Condition="'$(NoCanvas)' != '1'" />
     <ProjectReference Include="$(RunnerRoot)Audio/RunnerAudio.csproj" Condition="'$(NoAudio)' != '1'" />

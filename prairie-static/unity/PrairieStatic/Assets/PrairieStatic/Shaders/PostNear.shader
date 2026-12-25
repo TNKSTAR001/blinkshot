@@ -23,10 +23,10 @@ Shader "Hidden/PrairieStatic/PostNear"
             #pragma fragment Frag
             float4 Frag(PsFullScreen i) : SV_Target
             {
-                float3 c = 0.0; float weight = 0.0;
+                float3 c = 0.0; float weight = 0.0;      // the sun's own disc is left out: every surface adds its mirror image itself
                 for (int k = 0; k < 4; k++)
                 {
-                    float2 o = float2((k & 1) * 2.0 - 1.0, (k >> 1) * 2.0 - 1.0); float3 t = min(PostTap(i.uv + o * _PostTexel.xy), 400.0); float w = 1.0 / (1.0 + PostLuminance(t)); c += t * w; weight += w;
+                    float2 o = float2((k & 1) * 2.0 - 1.0, (k >> 1) * 2.0 - 1.0); float3 t = min(PostTap(i.uv + o * _PostTexel.xy), 48.0); float w = 1.0 / (1.0 + PostLuminance(t)); c += t * w; weight += w;
                 }
                 float raw = LOAD_TEXTURE2D_LOD(_CameraDepthTexture, int2(i.uv * _PostTexel.zw), 0).r;
 #if !UNITY_REVERSED_Z
@@ -57,7 +57,8 @@ Shader "Hidden/PrairieStatic/PostNear"
                     float2 o; sincos(turn + k * 2.3999632, o.y, o.x); float far = (k + 0.7) / 10.0; float3 v = At(i.uv + o * t * (reach * far)) - p; float dd = dot(v, v);
                     float high = dot(v, n) * rsqrt(max(dd, 1e-6)) - 0.09 - 0.0015 * p.z; held += max(high, 0.0) * saturate(1.15 - dd / (radius * radius));
                 }
-                return float4(lerp(saturate(1.0 - held * 0.21), 1.0, saturate(p.z / 80.0 - 1.0)), p.z, 0.0, 1.0);
+                // Where one texel spans half the distance looked at, as on far ground, the answer would be a guess.
+                float guess = max(saturate(max(abs(up.z), abs(across.z)) / radius * 2.0 - 0.6), saturate(p.z / 80.0 - 1.0)); return float4(lerp(saturate(1.0 - held * 0.21), 1.0, guess), p.z, 0.0, 1.0);
             }
             ENDHLSL
         }
