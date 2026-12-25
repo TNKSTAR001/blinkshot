@@ -57,10 +57,35 @@ namespace PrairieStatic.Game.Platform
         byte[] EncodeJpeg(RenderTexture source, int quality);
     }
 
+    /// <summary>
+    /// The one way the game changes what the render pipeline does. The host applies shadow size, cascades, distance and texture limits from a quality
+    /// level; the game moves RenderScale inside [Quality.MinRenderScale, Quality.RenderScale] to hold the frame time.
+    /// </summary>
+    public interface IRenderControl
+    {
+        /// <summary>Applies a level and sets RenderScale to its value.</summary>
+        void Apply(Quality quality);
+        /// <summary>3D size relative to the display. Change it in steps of 0.05 and at most a few times a second: targets are recreated.</summary>
+        float RenderScale { get; set; }
+        /// <summary>Last measured GPU time of a frame in milliseconds, -1 when the device does not say.</summary>
+        float GpuMilliseconds { get; }
+    }
+
+    /// <summary>Stands in until a host provides a real one: remembers the numbers, changes nothing.</summary>
+    public sealed class FixedRenderControl : IRenderControl
+    {
+        public Quality Quality { get; private set; }
+        public float RenderScale { get; set; } = 1f;
+        public float GpuMilliseconds => -1f;
+        public void Apply(Quality quality) { Quality = quality; RenderScale = quality.RenderScale; }
+    }
+
     /// <summary>Set once by the host before GameApp starts.</summary>
     public static class PlatformServices
     {
         public static IPlatformInput Input; public static IHaptics Haptics; public static IPlatformInfo Info;
+        /// <summary>Never null; hosts replace it.</summary>
+        public static IRenderControl Render = new FixedRenderControl();
         public static bool Ready => Input != null && Haptics != null && Info != null;
     }
 }

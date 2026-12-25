@@ -22,8 +22,22 @@ not fetch from GitHub.
 
 ## Materials
 
-`Resources/Data/Materials/<pack>.json`: `{ "materials": { "<name>": { "shader": "Lit|Glass|Skin|Hair|Foliage|Emissive", "albedo": "<texture>", "normal": "...", "mask": "...", "color": [r,g,b,a], "metallic": 0,
-"smoothness": 0.5, "tiling": [1,1], "normalScale": 1, "cutoff": 0, "doubleSided": false, "emission": [r,g,b], "wetness": 1, "notes": "" } } }`. Packs never redefine another pack's names.
+`Resources/Data/Materials/<pack>.json`: `{ "materials": { "<name>": { … } } }`. Packs never redefine another pack's names.
+
+| Key | Meaning | Default |
+|---|---|---|
+| `shader` | `Lit`, `Glass`, `Skin`, `Hair`, `Foliage`, `Emissive`. `Lit` becomes the cut-out version when `cutoff` > 0 and the two-sided one when `doubleSided` is true | `Lit` |
+| `albedo`, `normal`, `mask` | texture names without folder or extension | white, flat, white |
+| `color` | multiplies the albedo; **sRGB**, 0–1, alpha optional | white |
+| `metallic`, `smoothness` | multiply the mask's R and A channels. Leave both at 1 when there is a mask | 1, 1 with a mask; 0, 0.35 without |
+| `occlusion` | how strongly the mask's G channel darkens indirect light | 1 |
+| `normalScale`, `cutoff`, `doubleSided` | | 1, 0, false |
+| `metres` | width and height of one tile in metres. For people and mesh tools; the loader does not read it | |
+| `tiling` | **repeats per UV unit**, `[u, v]`. Shared tileable materials are used on UVs measured in **metres**, so there it is `1 / metres`. Models with their own 0–1 atlas use `[1, 1]` | `[1, 1]` |
+| `emission` | colour of the light the surface gives off, **linear**, may exceed 1 | none |
+| `wetness` | how much rain changes it: 0 never looks wet, 1 normal, above 1 for porous things that darken a lot | 1 |
+| `floats`, `textures` | shader-specific extras by property name: `{"_FlakeScale": 40}`, `{"_FlakeMap": "veh_flake_n"}` | |
+| `notes` | anything a colleague should know | |
 
 ## Textures
 

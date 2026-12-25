@@ -54,7 +54,7 @@ namespace PrairieStatic.Game
         }
         public Material Clone(string name) { Material source = Get(name); return new Material(source) { name = source.name + " (own)" }; }
 
-        /// <summary>Metres one repeat of the texture covers; mesh builders use metres as UVs.</summary>
+        /// <summary>Repeats per UV unit. Shared materials are laid on UVs in metres, so there it is one over the size of a tile.</summary>
         public Vector2 Tiling(string name) { SaveNode t = _entries.TryGetValue(name ?? string.Empty, out SaveNode e) ? e["tiling"] : null; return t != null && t.Count == 2 ? new Vector2(t[0].AsFloat, t[1].AsFloat) : Vector2.one; }
 
         Material Create(string name, SaveNode e)
