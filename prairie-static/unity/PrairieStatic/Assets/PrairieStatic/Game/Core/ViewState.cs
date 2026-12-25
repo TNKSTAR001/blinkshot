@@ -26,6 +26,8 @@ namespace PrairieStatic.Game
         public PhotoSettings Photo = PhotoSettings.Default;
         /// <summary>The interface is covering most of the screen: the world may drop to a cheaper frame.</summary>
         public bool WorldObscured;
+        /// <summary>Set by the interface while a page, sheet or list has the gamepad: the application then sends nothing from the pad or keyboard to the player's hands.</summary>
+        public bool InterfaceHasPad;
         /// <summary>Hides every overlay for clean pictures.</summary>
         public bool CleanFrame;
     }

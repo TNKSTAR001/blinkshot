@@ -64,9 +64,23 @@ namespace PrairieStatic.Game
         public IGameFlow Flow;
         /// <summary>Null until the actors provide one; pages must cope.</summary>
         public IStage Stage;
+        /// <summary>Set by the actors while a session is built, null outside one and in builds without them.</summary>
+        public IVehicleModels VehicleModels; public IPeopleModels PeopleModels;
+        /// <summary>The live radar picture for the tablet on the dashboard, drawn by the interface; null until there is one.</summary>
+        public Texture TabletPicture;
         /// <summary>Parent of every object the session creates; destroyed with it.</summary>
         public Transform Root;
         public Camera Camera;
+
+        // Set by the application for the pages; see AppLinks.cs.
+        /// <summary>The world of the chase on the outlook page, made ahead of time and standing still at its first moment: sounding, district and options are final. Null until it is ready and outside FlowState.Outlook.</summary>
+        public SimContext Outlook;
+        /// <summary>The unfinished chase that ResumeSaved would open, or null.</summary>
+        public SavedChase Saved;
+        /// <summary>Plain messages from the application waiting to be shown.</summary>
+        public readonly NoticeBoard Notices = new NoticeBoard();
+        /// <summary>Null when no pictures can be kept.</summary>
+        public IPhotoAlbum Album;
     }
 
     public enum FlowState : byte { Boot, Title, Outlook, Loading, Chase, Result, Review }

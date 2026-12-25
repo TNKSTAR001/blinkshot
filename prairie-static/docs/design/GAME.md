@@ -10,16 +10,22 @@ hand every new `SimEvent` to every view → `Frame` on each view in `Order` → 
 
 | Order | View | Folder | Sets |
 |---|---|---|---|
-| −10 | Actors: vehicles, people | `Game/Actors` | transforms from interpolated state, headlamps |
+| −12 | Vehicles | `Game/Actors` | vehicle models from interpolated state, headlamps, `GameContext.VehicleModels` |
+| −10 | People | `Game/Actors` | player and residents, `GameContext.PeopleModels`, `GameContext.Stage` |
 | 0 | CameraDirector | `Game/Actors` | the camera, `ViewState` results |
 | 10 | EnvironmentFields | `Game/World` | wind, ground and damage textures, local weather |
 | 20 | FrameLighting | `Game/Rendering/Frame` | sun light, clock, exposure, finish pass |
-| 30 | Land | `Game/World` | terrain, roads, crops, grass, trees, water |
-| 40 | Structures | `Game/Structures` | buildings, bridge, poles, wires, props, loose pieces |
-| 50 | Effects | `Game/Effects` | rain, dust, fire, sparks, lightning light, glass water |
+| 30 | Ground | `Game/World` | terrain, roads, water, land textures |
+| 31 | Vegetation | `Game/World` | wheat, grass, trees |
+| 40 | Structures | `Game/Structures` | buildings, bridge, elevator, pieces that came off them |
+| 42 | LinesAndProps | `Game/Structures` | poles, wires, lamps, fences, props, other loose pieces |
+| 50 | Weather effects | `Game/Effects` | rain, hail, splashes, spray, water on glass |
+| 52 | Particles and fire | `Game/Effects` | dust, debris litter, sparks, arcs, smoke, flame, lightning channels and their light |
 | 60 | StormRenderer | `Game/Rendering/Storm` | sky, clouds, precipitation, tornado, cloud shadow, environment light |
 | 100 | AudioDirector | `Game/Audio` | everything heard |
-| 110 | Interface | `Game/Ui` | everything read and touched |
+| 110 | Interface | `Game/Ui` | everything read and touched, `GameContext.TabletPicture` |
+
+`Game/App/GameViews.cs` holds the list the application really builds. Whoever adds or renames a view changes that list in the same step.
 
 Rules:
 

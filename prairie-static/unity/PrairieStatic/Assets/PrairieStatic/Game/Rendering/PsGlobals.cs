@@ -42,6 +42,11 @@ namespace PrairieStatic.Game.Rendering
         public static readonly int DamageTex = Id("_PsDamageTex"), DamageRect = Id("_PsDamageRect");
         /// <summary>Weather at the camera: x rain mm/h, y hail mm/h, z dust g/m3, w temperature minus dew point K.</summary>
         public static readonly int LocalWeather = Id("_PsLocalWeather");
+        /// <summary>Fine gusts carried by the sampled wind, read only through PsWind: tiling pattern, seconds each of its two generations has drifted and their weights, and where they were laid down.</summary>
+        public static readonly int GustTex = Id("_PsGustTex"), GustDrift = Id("_PsGustDrift"), GustPlace = Id("_PsGustPlace");
+        /// <summary>Shape and planting of the land (owner: Ground), read only through LandCommon.hlsl: height on a 1 m window round the camera and 8 m over the district, room for crops, fields per cell, field table, tiling noise.</summary>
+        public static readonly int LandNearTex = Id("_PsLandNearTex"), LandHeightTex = Id("_PsLandHeightTex"), LandMaskTex = Id("_PsLandMaskTex"), LandFieldTex = Id("_PsLandFieldTex"), LandTableTex = Id("_PsLandTableTex"), LandNoiseTex = Id("_PsLandNoiseTex");
+        public static readonly int LandNearRect = Id("_PsLandNearRect"), LandHeightRect = Id("_PsLandHeightRect"), LandMaskRect = Id("_PsLandMaskRect"), LandFieldRect = Id("_PsLandFieldRect"), LandFieldSize = Id("_PsLandFieldSize");
 
         /// <summary>Scale and offset that turn world (x, z) into 0..1 over a rectangle.</summary>
         public static Vector4 RectToUv(float minX, float minZ, float sizeX, float sizeZ) => new Vector4(1f / sizeX, 1f / sizeZ, -minX / sizeX, -minZ / sizeZ);
