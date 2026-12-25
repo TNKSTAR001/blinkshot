@@ -1,0 +1,43 @@
+{
+ "assets": [
+  {
+   "id": "font-barlow",
+   "title": "Barlow Condensed",
+   "files": [
+    "Fonts/BarlowCondensed-*.ttf",
+    "Fonts/OFL-BarlowCondensed.txt"
+   ],
+   "creator": "Jeremy Tribby and the Barlow Project Authors",
+   "source": "https://github.com/jpt/barlow, obtained as an npm package of the Google Fonts files",
+   "licence": "OFL-1.1",
+   "changes": "none",
+   "credit": "Barlow Condensed by Jeremy Tribby and the Barlow Project Authors, SIL Open Font License 1.1"
+  },
+  {
+   "id": "font-fieldbook",
+   "title": "Fieldbook Mono",
+   "files": [
+    "Fonts/FieldbookMono-*.ttf",
+    "Fonts/OFL-FieldbookMono.txt"
+   ],
+   "creator": "Mike Abbink, Paul van der Laan and Pieter van Rosmalen for IBM Corp. (original: IBM Plex Mono)",
+   "source": "https://github.com/IBM/plex",
+   "licence": "OFL-1.1",
+   "changes": "Renamed, as the reserved font name requires, and reduced to the characters the game uses",
+   "credit": "Fieldbook Mono is based on IBM Plex Mono, copyright IBM Corp., SIL Open Font License 1.1"
+  }
+ ],
+ "tools": [
+  {
+   "name": "Blender 5 as a Python module",
+   "licence": "GPL-3.0-or-later (does not extend to what is made with it)",
+   "use": "modelling, baking, previews"
+  },
+  {
+   "name": "NumPy, SciPy, Pillow, OpenSimplex, fontTools, soundfile",
+   "licence": "BSD, MIT, HPND",
+   "use": "textures, noise, sound, fonts"
+  }
+ ],
+ "wanted": []
+}

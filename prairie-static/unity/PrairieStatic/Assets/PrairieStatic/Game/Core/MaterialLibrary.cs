@@ -64,10 +64,12 @@ namespace PrairieStatic.Game
             if (shader == null) { Debug.LogError("Shader PrairieStatic/" + kind + " is missing (material " + name + ")"); shader = Shader.Find("PrairieStatic/Lit"); }
             var m = new Material(shader) { name = name.Length > 0 ? name : "unnamed" };
             SaveNode c = e["color"]; Color color = c.Count >= 3 ? new Color(c[0].AsFloat, c[1].AsFloat, c[2].AsFloat, c.Count > 3 ? c[3].AsFloat : 1f) : Color.white;
-            m.SetColor(BaseColor, color); m.SetTexture(BaseMap, Texture(e.GetString("albedo")) ?? (kind == "Glass" ? Clear : White)); // on glass the albedo is what lies on it m.SetTexture(NormalMap, Texture(e.GetString("normal")) ?? Flat); m.SetTexture(MaskMap, Texture(e.GetString("mask")) ?? White);
+            bool glass = kind == "Glass";                                                                                 // there the albedo is what lies on the pane, so none means clean
+            m.SetColor(BaseColor, color); m.SetTexture(BaseMap, Texture(e.GetString("albedo")) ?? (glass ? Clear : White));
+            m.SetTexture(NormalMap, Texture(e.GetString("normal")) ?? Flat); m.SetTexture(MaskMap, Texture(e.GetString("mask")) ?? White);
             Vector2 tiling = Tiling(name); m.SetTextureScale(BaseMap, tiling);
             bool masked = e.GetString("mask") != null;
-            m.SetFloat(Metallic, e.GetFloat("metallic", masked ? 1f : 0f)); m.SetFloat(Smoothness, e.GetFloat("smoothness", masked ? 1f : 0.35f)); m.SetFloat(NormalScale, e.GetFloat("normalScale", 1f)); m.SetFloat(Occlusion, e.GetFloat("occlusion", 1f));
+            m.SetFloat(Metallic, e.GetFloat("metallic", masked ? 1f : 0f)); m.SetFloat(Smoothness, e.GetFloat("smoothness", masked ? 1f : glass ? 0.97f : 0.35f)); m.SetFloat(NormalScale, e.GetFloat("normalScale", 1f)); m.SetFloat(Occlusion, e.GetFloat("occlusion", 1f));
             m.SetFloat(Cutoff, e.GetFloat("cutoff", 0.4f)); m.SetFloat(WetResponse, e.GetFloat("wetness", 1f));
             SaveNode glow = e["emission"]; m.SetColor(Emission, glow.Count >= 3 ? new Color(glow[0].AsFloat, glow[1].AsFloat, glow[2].AsFloat, 1f) : Color.black);
             // Shader-specific numbers and textures that have no common meaning: { "floats": {"_Curvature": 0.3}, "textures": {"_FlakeMap": "veh_flake_n"} }

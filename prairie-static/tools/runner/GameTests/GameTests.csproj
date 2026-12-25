@@ -21,6 +21,7 @@
     <Compile Include="$(UnityAssets)/Game/Core/**/*.cs" LinkBase="Game/Core" />
     <Compile Include="$(UnityAssets)/Game/Rendering/PsGlobals.cs" LinkBase="Game/Rendering" />
     <Compile Include="$(UnityAssets)/Tests/PlayMode/$(Part)/**/*.cs" LinkBase="Tests" />
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" />
     <!-- Extra sources for a build that needs a stand-in for something the shim does not have yet. Empty in normal use. -->
     <Compile Include="$(ExtraSources)" Condition="'$(ExtraSources)' != ''" />
   </ItemGroup>
