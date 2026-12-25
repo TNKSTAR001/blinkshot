@@ -1,0 +1,73 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The game layer on the engine stand-in: the files Unity compiles for PrairieStatic.Game, plus the driver that both hosts share (Host/).
+
+    A view whose main file does not exist is left out by itself. One that exists but does not compile can be left out by name while its author works on it:
+      -p:Without=Land+Audio            names: Actors Camera Fields Frame Land Structures Effects Storm Audio Ui Session
+    The application says in its log which views are missing.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>PrairieStatic.Game</AssemblyName>
+    <RootNamespace>PrairieStatic.Game</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Optimize>true</Optimize>
+    <DebugType>portable</DebugType>
+    <IsTrimmable>true</IsTrimmable>
+    <NoWarn>$(NoWarn);CS1591;CS0649;CS0414;CS0618</NoWarn>
+    <G>$(UnityAssets)/Game</G>
+    <Leave>+$(Without)+</Leave>
+  </PropertyGroup>
+  <!-- One line per view: left out by name, or because the file that holds it is not there. -->
+  <PropertyGroup>
+    <NoActors Condition="$(Leave.Contains('+Actors+')) Or !Exists('$(G)/Actors/ActorsView.cs')">1</NoActors>
+    <NoCamera Condition="$(Leave.Contains('+Camera+')) Or !Exists('$(G)/Actors/CameraDirector.cs')">1</NoCamera>
+    <NoFields Condition="$(Leave.Contains('+Fields+')) Or !Exists('$(G)/World/EnvironmentFields.cs')">1</NoFields>
+    <NoFrame Condition="$(Leave.Contains('+Frame+')) Or !Exists('$(G)/Rendering/Frame/FrameLighting.cs')">1</NoFrame>
+    <NoLand Condition="$(Leave.Contains('+Land+')) Or !Exists('$(G)/World/LandView.cs')">1</NoLand>
+    <NoStructures Condition="$(Leave.Contains('+Structures+')) Or !Exists('$(G)/Structures/StructuresView.cs')">1</NoStructures>
+    <NoEffects Condition="$(Leave.Contains('+Effects+')) Or !Exists('$(G)/Effects/EffectsView.cs')">1</NoEffects>
+    <NoStorm Condition="$(Leave.Contains('+Storm+')) Or !Exists('$(G)/Rendering/Storm/StormRenderer.cs')">1</NoStorm>
+    <NoAudio Condition="$(Leave.Contains('+Audio+')) Or !Exists('$(G)/Audio/AudioDirector.cs')">1</NoAudio>
+    <NoUi Condition="$(Leave.Contains('+Ui+')) Or !Exists('$(G)/Ui/GameInterface.cs')">1</NoUi>
+    <NoSession Condition="$(Leave.Contains('+Session+')) Or !Exists('$(UnityAssets)/Simulation/Session/SimWorld.cs')">1</NoSession>
+    <NoCareer Condition="'$(NoSession)' == '1' Or !Exists('$(UnityAssets)/Simulation/Session/SaveStore.cs') Or !Exists('$(UnityAssets)/Simulation/Session/Career.cs')">1</NoCareer>
+    <NoDriver Condition="'$(NoSession)' == '1' Or !Exists('$(UnityAssets)/Simulation/Session/ScriptedDriver.cs')">1</NoDriver>
+    <NoCanvas Condition="$(Leave.Contains('+Canvas+'))">1</NoCanvas>
+    <DefineConstants Condition="'$(NoActors)' == '1'">$(DefineConstants);PS_NO_ACTORS</DefineConstants>
+    <DefineConstants Condition="'$(NoCamera)' == '1'">$(DefineConstants);PS_NO_CAMERA</DefineConstants>
+    <DefineConstants Condition="'$(NoFields)' == '1'">$(DefineConstants);PS_NO_FIELDS</DefineConstants>
+    <DefineConstants Condition="'$(NoFrame)' == '1'">$(DefineConstants);PS_NO_FRAME</DefineConstants>
+    <DefineConstants Condition="'$(NoLand)' == '1'">$(DefineConstants);PS_NO_LAND</DefineConstants>
+    <DefineConstants Condition="'$(NoStructures)' == '1'">$(DefineConstants);PS_NO_STRUCTURES</DefineConstants>
+    <DefineConstants Condition="'$(NoEffects)' == '1'">$(DefineConstants);PS_NO_EFFECTS</DefineConstants>
+    <DefineConstants Condition="'$(NoStorm)' == '1'">$(DefineConstants);PS_NO_STORM</DefineConstants>
+    <DefineConstants Condition="'$(NoAudio)' == '1'">$(DefineConstants);PS_NO_AUDIO</DefineConstants>
+    <DefineConstants Condition="'$(NoUi)' == '1'">$(DefineConstants);PS_NO_UI</DefineConstants>
+    <DefineConstants Condition="'$(NoSession)' == '1'">$(DefineConstants);PS_NO_SESSION</DefineConstants>
+    <DefineConstants Condition="'$(NoCareer)' == '1'">$(DefineConstants);PS_NO_CAREER</DefineConstants>
+    <DefineConstants Condition="'$(NoDriver)' == '1'">$(DefineConstants);PS_NO_DRIVER</DefineConstants>
+    <DefineConstants Condition="'$(NoCanvas)' == '1'">$(DefineConstants);PS_NO_CANVAS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(G)/Core/**/*.cs;$(G)/Platform/**/*.cs;$(G)/App/**/*.cs;$(G)/Rendering/*.cs" LinkBase="Game" />
+    <Compile Include="$(G)/Actors/**/*.cs" LinkBase="Actors" Condition="'$(NoActors)' != '1' Or '$(NoCamera)' != '1'" />
+    <Compile Include="$(G)/World/**/*.cs" LinkBase="World" Condition="'$(NoFields)' != '1' Or '$(NoLand)' != '1'" />
+    <Compile Include="$(G)/Rendering/Frame/**/*.cs" LinkBase="Frame" Condition="'$(NoFrame)' != '1'" />
+    <Compile Include="$(G)/Rendering/Storm/**/*.cs" LinkBase="Storm" Condition="'$(NoStorm)' != '1'" />
+    <Compile Include="$(G)/Structures/**/*.cs" LinkBase="Structures" Condition="'$(NoStructures)' != '1'" />
+    <Compile Include="$(G)/Effects/**/*.cs" LinkBase="Effects" Condition="'$(NoEffects)' != '1'" />
+    <Compile Include="$(G)/Audio/**/*.cs" LinkBase="Audio" Condition="'$(NoAudio)' != '1'" />
+    <Compile Include="$(G)/Ui/**/*.cs" LinkBase="Ui" Condition="'$(NoUi)' != '1'" />
+    <Compile Include="Host/**/*.cs" LinkBase="Host" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="Simulation.csproj" />
+    <ProjectReference Include="$(RunnerRoot)UnityShim/UnityShim.csproj" />
+    <ProjectReference Include="$(RunnerRoot)UnityShimUi/UnityShimUi.csproj" Condition="'$(NoCanvas)' != '1'" />
+    <ProjectReference Include="$(RunnerRoot)Audio/RunnerAudio.csproj" Condition="'$(NoAudio)' != '1'" />
+  </ItemGroup>
+</Project>

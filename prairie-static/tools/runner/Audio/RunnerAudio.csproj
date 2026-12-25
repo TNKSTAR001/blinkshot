@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Software mixer behind the UnityEngine audio components. Dsp and Decode know nothing about the engine. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>RunnerAudio</AssemblyName>
+    <RootNamespace>PrairieStatic.Runner.Audio</RootNamespace>
+    <Optimize>true</Optimize>
+    <DebugType>portable</DebugType>
+    <IsTrimmable>true</IsTrimmable>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ShimProject Condition="'$(ShimProject)' == ''">../UnityShim/UnityShim.csproj</ShimProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Dsp/**/*.cs;Decode/**/*.cs;Output/**/*.cs;Unity/**/*.cs" />
+    <PackageReference Include="NVorbis" Version="0.10.5" />
+    <ProjectReference Include="$(ShimProject)" />
+    <InternalsVisibleTo Include="AudioChecks" />
+    <InternalsVisibleTo Include="AndroidHost" />
+  </ItemGroup>
+</Project>

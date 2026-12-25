@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The slice of the UnityEngine API that Game code may use. No graphics API calls live here: Pipeline plugs in through Host/GraphicsBackend. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>UnityShim</AssemblyName>
+    <RootNamespace>UnityEngine</RootNamespace>
+    <Optimize>true</Optimize>
+    <DebugType>portable</DebugType>
+    <IsTrimmable>true</IsTrimmable>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <!-- 0660/0661: value types define == with Unity's tolerance and Equals exactly, on purpose. -->
+    <NoWarn>$(NoWarn);CS0660;CS0661;CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pipeline" />
+    <InternalsVisibleTo Include="UnityShimUi" />
+    <InternalsVisibleTo Include="RunnerAudio" />
+    <InternalsVisibleTo Include="Audio" />
+    <InternalsVisibleTo Include="Headless" />
+    <InternalsVisibleTo Include="AndroidHost" />
+    <InternalsVisibleTo Include="Android" />
+    <InternalsVisibleTo Include="ShaderBaker" />
+    <InternalsVisibleTo Include="RunnerTests" />
+    <InternalsVisibleTo Include="Tests" />
+  </ItemGroup>
+</Project>

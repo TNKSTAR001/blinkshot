@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- EGL and OpenGL ES 3.2 through P/Invoke, plus a thin device layer. Knows nothing about the engine shim. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Gles</AssemblyName>
+    <RootNamespace>PrairieStatic.Runner.Gles</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Optimize>true</Optimize>
+    <DebugType>portable</DebugType>
+    <IsTrimmable>true</IsTrimmable>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <!-- CA2255: the module initializer registers the native library names, which has to happen before the first call. -->
+    <NoWarn>$(NoWarn);1591;CA2255</NoWarn>
+  </PropertyGroup>
+</Project>

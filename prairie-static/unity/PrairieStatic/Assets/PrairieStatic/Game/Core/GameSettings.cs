@@ -22,6 +22,8 @@ namespace PrairieStatic.Game
         // Display
         public float TextScale = 1f; public bool HighContrastInterface; public RadarPalette RadarColors = RadarPalette.Standard; public UnitSystem Units = UnitSystem.UnitedStates;
         public QualityLevel Quality = QualityLevel.High; public int TargetFps = 60; public bool DynamicResolution = true, DeveloperOverlay;
+        /// <summary>With the developer overlay on: plain shapes of what the simulation knows, drawn over the picture.</summary>
+        public bool DeveloperShapes;
 
         public void Save(SaveNode n)
         {
@@ -33,7 +35,7 @@ namespace PrairieStatic.Game
                 .Set("scale", ControlScale).Set("haptics", Haptics);
             var o = k.Object("offsets"); foreach (var kv in ControlOffsets) o.Set(kv.Key, new Vec2(kv.Value.x, kv.Value.y));
             var d = n.Object("display"); d.Set("text", TextScale).Set("highContrast", HighContrastInterface).Set("radar", RadarColors.ToString()).Set("units", Units.ToString()).Set("quality", Quality.ToString()).Set("fps", TargetFps)
-                .Set("dynamicResolution", DynamicResolution).Set("developer", DeveloperOverlay);
+                .Set("dynamicResolution", DynamicResolution).Set("developer", DeveloperOverlay).Set("developerShapes", DeveloperShapes);
         }
 
         public static GameSettings Load(SaveNode n)
@@ -46,7 +48,7 @@ namespace PrairieStatic.Game
             g.TiltSensitivity = R(k, "tilt", g.TiltSensitivity, 0.3f, 2.5f); g.LookSensitivity = R(k, "look", g.LookSensitivity, 0.2f, 3f); g.ControlScale = R(k, "scale", g.ControlScale, 0.7f, 1.5f); g.Haptics = U(k, "haptics", g.Haptics);
             var o = k["offsets"]; foreach (string id in o.Keys) { Vec2 v = o.GetVec2(id); if (Mathf.Abs(v.X) < 4000f && Mathf.Abs(v.Y) < 4000f) g.ControlOffsets[id] = new Vector2(v.X, v.Y); }
             var d = n["display"]; g.TextScale = R(d, "text", g.TextScale, 0.85f, 1.6f); g.HighContrastInterface = d.GetBool("highContrast", g.HighContrastInterface); g.RadarColors = E(d, "radar", g.RadarColors); g.Units = E(d, "units", g.Units);
-            g.Quality = E(d, "quality", g.Quality); int fps = d.GetInt("fps", g.TargetFps); g.TargetFps = fps == 30 || fps == 60 || fps == 120 ? fps : 60; g.DynamicResolution = d.GetBool("dynamicResolution", g.DynamicResolution); g.DeveloperOverlay = d.GetBool("developer", false);
+            g.Quality = E(d, "quality", g.Quality); int fps = d.GetInt("fps", g.TargetFps); g.TargetFps = fps == 30 || fps == 60 || fps == 120 ? fps : 60; g.DynamicResolution = d.GetBool("dynamicResolution", g.DynamicResolution); g.DeveloperOverlay = d.GetBool("developer", false); g.DeveloperShapes = d.GetBool("developerShapes", false);
             return g;
         }
 

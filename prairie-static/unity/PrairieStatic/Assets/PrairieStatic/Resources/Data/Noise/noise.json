@@ -1,0 +1,11 @@
+{
+ "order": "x fastest, then y, then z; channels interleaved; unsigned 8 bit; tiles in every axis",
+ "tables": {
+  "cloud_shape": {"file": "cloud_shape_128", "size": [128, 128, 128], "components": 4, "format": "RGBA32", "channels": "R Perlin-Worley, 4 cells per tile; G B A Worley fbm starting at 4, 8 and 16 cells per tile, 1 at the middle of a cell", "use": "density = remap(R, 1 - (G*.625 + B*.25 + A*.125), 1, 0, 1)"},
+  "cloud_detail": {"file": "cloud_detail_48", "size": [48, 48, 48], "components": 3, "format": "RGB24", "channels": "R G B Worley fbm starting at 3, 6 and 12 cells per tile", "use": "erodes the edges of the shape volume; mix R*.625 + G*.25 + B*.125, invert near the base for wisps"},
+  "storm_fields": {"file": "storm_fields_128", "size": [128, 128, 128], "components": 4, "format": "RGBA32", "channels": "R billow: rounded cells, 4 per tile with three finer octaves, 1 on top of a dome; G soft gradient fbm, 3 per tile, mean 0.5; B torn wisps: ridges through swirled cells; A a second soft field unrelated to G", "use": "Shaders/Include/StormDensity.hlsl _PsStormNoise"},
+  "curl": {"file": "curl_256", "size": [256, 256], "components": 2, "format": "RG16", "channels": "R G swirling flow without divergence, 0.5 = still, +-1 at 0 and 1; U is x, V is y", "use": "advect dust, scud and rain curtains; two phases half a period apart hide the reset"},
+  "dither": {"file": "dither_256", "size": [256, 256], "components": 4, "format": "RGBA32", "channels": "four independent blue-noise ranks, every level equally common", "use": "ray start offsets and dithering; add frame * 0.61803 and take the fraction to animate; sample with point filtering, one texel per pixel"},
+  "weather": {"file": "weather_512", "size": [512, 512], "components": 4, "format": "RGBA32", "channels": "R broad mottling, G lumps of the cloud base, B streaks along U (striations, rain shafts), A pouches (mammatus), 1 at the bottom of a pouch", "use": "coverage and shade variation of the storm base, anvil and rain core; about 6 to 20 km per tile"}
+ }
+}

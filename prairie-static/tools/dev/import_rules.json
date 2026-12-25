@@ -1,0 +1,19 @@
+{
+  "about": "What gen_meta.py cannot tell from a file or its name's ending. Patterns match file names without folder and extension. ground: filtered for flat viewing angles. fine: ASTC 4x4 instead of 6x6. readable: pixels stay in memory for scripts. mono: placed in the world. executionOrder: path below Assets/PrairieStatic.",
+  "textures": {
+    "ground": ["ground_*", "road_*"],
+    "fine": ["char_*_n", "skin_*_n", "face_*_n", "veh_*_n", "ui_*"],
+    "readable": []
+  },
+  "audio": {
+    "mono": [
+      "tornado_*", "thunder_*", "transformer_*", "power_arc*", "generator_*", "breaker_*", "house_power_*", "diner_*", "grain_dryer_*",
+      "timber_*", "beam_*", "nail_*", "sheathing_*", "tin_*", "shingles_*", "glass_*", "brick_*", "barn_*", "garage_*", "roof_*", "bin_*", "collapse_*", "structure_*",
+      "limb_*", "trunk_*", "tree_*", "pole_*", "conductor_*", "fence_*", "debris_*", "splash_*", "hail_hit_*", "fire_*", "hose_*", "steam_*", "siren_*",
+      "door_*", "tailgate_*", "hood_*", "horn_*", "crash_*", "rollover_*", "tyre_*", "step_*", "foot_*", "voice_*", "radio_*"
+    ]
+  },
+  "executionOrder": {
+    "Game/App/GameApp.cs": 100
+  }
+}

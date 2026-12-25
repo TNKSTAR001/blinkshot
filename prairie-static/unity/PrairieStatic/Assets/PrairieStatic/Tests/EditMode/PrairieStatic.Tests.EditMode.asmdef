@@ -1,0 +1,29 @@
+{
+    "name": "PrairieStatic.Tests.EditMode",
+    "rootNamespace": "PrairieStatic.Tests",
+    "references": [
+        "PrairieStatic.Simulation",
+        "PrairieStatic.Game",
+        "PrairieStatic.Game.Urp",
+        "PrairieStatic.Editor",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "UnityEditor.TestRunner",
+        "UnityEngine.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

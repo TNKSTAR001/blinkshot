@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Canvas UI, text and pointer events for hosts without Unity. Clean room: public API and documented behaviour only. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>UnityShimUi</AssemblyName>
+    <RootNamespace>UnityEngine</RootNamespace>
+    <Optimize>true</Optimize>
+    <DebugType>portable</DebugType>
+    <IsTrimmable>true</IsTrimmable>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <!-- CA2255: the module initializer only hooks this layer into scene events; it has no other effect. -->
+    <NoWarn>$(NoWarn);CS1591;CS0659;CS0661;CA2255</NoWarn>
+    <ShimProject Condition="'$(ShimProject)' == ''">../UnityShim/UnityShim.csproj</ShimProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Gallery is a program of its own that uses this library. -->
+    <Compile Remove="Gallery/**" />
+    <ProjectReference Include="$(ShimProject)" />
+    <EmbeddedResource Include="Assets/Fonts/PrairieFonts.psfont" LogicalName="PrairieFonts.psfont" />
+    <InternalsVisibleTo Include="AndroidHost" />
+    <InternalsVisibleTo Include="Headless" />
+    <InternalsVisibleTo Include="UiGallery" />
+    <InternalsVisibleTo Include="RunnerTests" />
+  </ItemGroup>
+</Project>

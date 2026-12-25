@@ -1,0 +1,22 @@
+{
+  "editor": "6000.3.31f1",
+  "guids": {
+    "d7fd9488000d3734a9e00ee676215985": "com.unity.render-pipelines.core/Runtime/Volume/VolumeProfile.cs",
+    "247994e1f5a72c2419c26a37e9334c01": "com.unity.render-pipelines.universal/Editor/DefaultScene/UniversalProjectSettings.cs",
+    "bf2edee5c58d82540a51f03df9d42094": "com.unity.render-pipelines.universal/Runtime/Data/UniversalRenderPipelineAsset.cs",
+    "2ec995e51a6e251468d2a3fd8a686257": "com.unity.render-pipelines.universal/Runtime/UniversalRenderPipelineGlobalSettings.cs",
+    "de640fe3d0db1804a85f9fc8f5cadab6": "com.unity.render-pipelines.universal/Runtime/UniversalRendererData.cs",
+    "f9ee4ed84c1d10c49aabb9b210b0fc44": "com.unity.render-pipelines.universal/Textures/BayerMatrix.png",
+    "e3d24661c1e055f45a7560c033dbb837": "com.unity.render-pipelines.universal/Textures/BlueNoise64/L/LDR_LLL1_0.png"
+  },
+  "assemblies": [
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.TextMeshPro",
+    "Unity.TextMeshPro.Editor",
+    "UnityEditor.TestRunner",
+    "UnityEngine.TestRunner",
+    "UnityEngine.UI"
+  ]
+}

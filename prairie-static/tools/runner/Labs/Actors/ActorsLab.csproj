@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Looks at people (and machines) without the game: scripted states, a small software rasteriser, strips of frames and numbers.
+      dotnet build -c Release -p:Work=/tmp/me, then ActorsLab.dll SCENE[,SCENE] OUTFOLDER [more Resources folders]
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Optimize>true</Optimize>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>ActorsLab</AssemblyName>
+    <NoWarn>$(NoWarn);CS0649;CS0169;CS0414;CS0067</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(RunnerRoot)UnityShim/UnityShim.csproj" />
+    <Compile Include="$(UnityAssets)/Simulation/Contract/**/*.cs" LinkBase="Simulation" />
+    <Compile Include="$(UnityAssets)/Game/Core/**/*.cs" LinkBase="Game/Core" />
+    <Compile Include="$(UnityAssets)/Game/Rendering/PsGlobals.cs" LinkBase="Game/Rendering" />
+    <Compile Include="$(UnityAssets)/Tests/EditMode/Doubles/Doubles.cs" LinkBase="Doubles" />
+    <Compile Include="$(UnityAssets)/Game/Actors/People*.cs;$(UnityAssets)/Game/Actors/Person*.cs;$(UnityAssets)/Game/Actors/Clip*.cs;$(UnityAssets)/Game/Actors/Pose*.cs;$(UnityAssets)/Game/Actors/Outfit*.cs;$(UnityAssets)/Game/Actors/Stage*.cs" LinkBase="Game/Actors" />
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" />
+  </ItemGroup>
+</Project>

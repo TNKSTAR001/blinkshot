@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The simulation as an assembly of its own, exactly the files Unity compiles for PrairieStatic.Simulation. Kept apart from the game layer so that its identity changes only when the
+    simulation does: GameHost files its remembered worlds under it.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>PrairieStatic.Simulation</AssemblyName>
+    <RootNamespace>PrairieStatic.Sim</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Optimize>true</Optimize>
+    <DebugType>portable</DebugType>
+    <Deterministic>true</Deterministic>
+    <IsTrimmable>true</IsTrimmable>
+    <NoWarn>$(NoWarn);CS1591;CS0649;CS0169;CS0414</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(UnityAssets)/Simulation/**/*.cs" LinkBase="Simulation" />
+  </ItemGroup>
+</Project>

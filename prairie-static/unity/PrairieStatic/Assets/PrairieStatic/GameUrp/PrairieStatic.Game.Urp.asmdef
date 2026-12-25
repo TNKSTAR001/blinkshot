@@ -1,0 +1,27 @@
+{
+    "name": "PrairieStatic.Game.Urp",
+    "rootNamespace": "PrairieStatic.Game.Urp",
+    "references": [
+        "PrairieStatic.Simulation",
+        "PrairieStatic.Game",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.modules.adaptiveperformance",
+            "expression": "1.0.0",
+            "define": "PS_ADAPTIVE_PERFORMANCE"
+        }
+    ],
+    "noEngineReferences": false
+}

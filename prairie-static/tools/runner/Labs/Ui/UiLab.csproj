@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Every page and state of the interface without a running game, drawn by the preview runner's canvas layer into PNG files:
+      dotnet build -p:Work=/tmp/me   then   dotnet /tmp/me/bin/UiLab/Debug/net10.0/UiLab.dll OUTPUT [part of a name ...]
+    The world behind it is made up (Fakes/), except the county, which is the real one. LP_NUM_THREADS=2 keeps software rendering polite.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>UiLab</AssemblyName>
+    <RootNamespace>PrairieStatic.UiLab</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Optimize>true</Optimize>
+    <TieredPGO>false</TieredPGO>
+    <NoWarn>$(NoWarn);CS1591;CS0649;CS0067;CS0414</NoWarn>
+    <S>$(UnityAssets)/Simulation</S>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="**/*.cs" Exclude="bin/**;obj/**" />
+    <Compile Include="$(S)/Contract/**/*.cs" LinkBase="Simulation/Contract" />
+    <Compile Include="$(S)/Radar/RadarGeometry.cs" LinkBase="Simulation/Radar" />
+    <Compile Include="$(S)/World/Content/**/*.cs" LinkBase="Simulation/World" />
+    <Compile Include="$(S)/Session/Scenarios.cs" LinkBase="Simulation/Session" />
+    <Compile Include="$(UnityAssets)/Game/Core/**/*.cs;$(UnityAssets)/Game/Platform/**/*.cs;$(UnityAssets)/Game/Rendering/*.cs" LinkBase="Game" />
+    <Compile Include="$(UnityAssets)/Game/Ui/**/*.cs" LinkBase="Ui" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(RunnerRoot)UnityShim/UnityShim.csproj" />
+    <ProjectReference Include="$(RunnerRoot)UnityShimUi/UnityShimUi.csproj" />
+    <ProjectReference Include="$(RunnerRoot)Gles/Gles.csproj" />
+  </ItemGroup>
+</Project>

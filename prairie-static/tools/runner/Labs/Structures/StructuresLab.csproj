@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Bench for the building view (Game/Structures), without a screen:
+      dotnet build -c Release -p:Work=/tmp/me && dotnet /tmp/me/bin/StructuresLab/Release/net10.0/StructuresLab.dll help
+    Counts triangles, times the work of a frame while a house comes apart, and writes scenes that look.py draws with Blender.
+  -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><LangVersion>9.0</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems><Optimize>true</Optimize><NoWarn>$(NoWarn);CS0649;CS0169;CS0414</NoWarn></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(RunnerRoot)UnityShim/UnityShim.csproj" />
+    <Compile Include="$(UnityAssets)/Simulation/Contract/**/*.cs;$(UnityAssets)/Simulation/Structures/**/*.cs" LinkBase="Simulation" />
+    <Compile Include="$(UnityAssets)/Tests/EditMode/Doubles/*.cs" LinkBase="Doubles" />
+    <Compile Include="$(UnityAssets)/Game/Core/**/*.cs" LinkBase="Game/Core" />
+    <Compile Include="$(UnityAssets)/Game/Rendering/PsGlobals.cs" LinkBase="Game/Rendering" />
+    <Compile Include="$(UnityAssets)/Game/Structures/Component*.cs;$(UnityAssets)/Game/Structures/Building*.cs;$(UnityAssets)/Game/Structures/Interior*.cs;$(UnityAssets)/Game/Structures/Loose*.cs;$(UnityAssets)/Game/Structures/Structures*.cs" LinkBase="Game/Structures" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+</Project>

@@ -39,6 +39,7 @@ next-env.d.ts
 prairie-static/tools/**/.work/
 prairie-static/tools/**/bin/
 prairie-static/tools/**/obj/
+prairie-static/**/__pycache__/
 prairie-static/unity/PrairieStatic/Library/
 prairie-static/unity/PrairieStatic/Temp/
 prairie-static/unity/PrairieStatic/Logs/

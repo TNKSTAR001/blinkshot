@@ -1,0 +1,510 @@
+{
+ "decals": {
+  "road_decals": {
+   "texture": "road_decals",
+   "pixelsPerMetre": 512,
+   "notes": "uv = x, y, width, height with v up from the bottom of the sheet; size in metres.",
+   "items": {
+    "crack_long": {
+     "uv": [
+      0.0,
+      0.875,
+      1.0,
+      0.125
+     ],
+     "size": [
+      4.0,
+      0.5
+     ],
+     "tileU": true,
+     "notes": "Open crack with spalled lips and a few branches. Lay along or across the lane."
+    },
+    "tar_seam": {
+     "uv": [
+      0.0,
+      0.8125,
+      1.0,
+      0.0625
+     ],
+     "size": [
+      4.0,
+      0.25
+     ],
+     "tileU": true,
+     "notes": "Crack sealer: glossy black band squeegeed over a crack."
+    },
+    "skid": {
+     "uv": [
+      0.0,
+      0.75,
+      1.0,
+      0.0625
+     ],
+     "size": [
+      4.0,
+      0.25
+     ],
+     "tileU": true,
+     "notes": "One locked tyre, 0.21 m wide. Travel along U. Fade its ends with vertex alpha."
+    },
+    "gravel_edge": {
+     "uv": [
+      0.0,
+      0.625,
+      1.0,
+      0.125
+     ],
+     "size": [
+      4.0,
+      0.5
+     ],
+     "tileU": true,
+     "notes": "Shoulder rock and dust spilled onto blacktop. Dense at the bottom of the strip, gone at the top."
+    },
+    "alligator": {
+     "uv": [
+      0.0,
+      0.375,
+      0.375,
+      0.25
+     ],
+     "size": [
+      1.5,
+      1.0
+     ],
+     "tileU": false,
+     "notes": "Fatigue cracking in a wheel path."
+    },
+    "patch": {
+     "uv": [
+      0.375,
+      0.375,
+      0.375,
+      0.25
+     ],
+     "size": [
+      1.5,
+      1.0
+     ],
+     "tileU": false,
+     "notes": "Hot-mix patch: newer, darker, tar-sealed rim."
+    },
+    "pothole": {
+     "uv": [
+      0.75,
+      0.375,
+      0.25,
+      0.25
+     ],
+     "size": [
+      1.0,
+      1.0
+     ],
+     "tileU": false,
+     "notes": "Broken through to base rock, 0.7 m."
+    },
+    "mud_tracks": {
+     "uv": [
+      0.0,
+      0.125,
+      0.5,
+      0.25
+     ],
+     "size": [
+      2.0,
+      1.0
+     ],
+     "tileU": true,
+     "notes": "Red clay carried onto blacktop by a pair of dual tyres; lug prints, crumbs, smear. Travel along U."
+    },
+    "leaves": {
+     "uv": [
+      0.5,
+      0.125,
+      0.25,
+      0.25
+     ],
+     "size": [
+      1.0,
+      1.0
+     ],
+     "tileU": false,
+     "notes": "Leaves the wind has just stripped, mixed with last year's."
+    },
+    "straw": {
+     "uv": [
+      0.75,
+      0.125,
+      0.25,
+      0.25
+     ],
+     "size": [
+      1.0,
+      1.0
+     ],
+     "tileU": false,
+     "notes": "Wheat straw and chaff off a passing truck."
+    },
+    "oil_a": {
+     "uv": [
+      0.0,
+      0.0,
+      0.125,
+      0.125
+     ],
+     "size": [
+      0.5,
+      0.5
+     ],
+     "tileU": false,
+     "notes": "Drips where trucks stop."
+    },
+    "oil_b": {
+     "uv": [
+      0.125,
+      0.0,
+      0.125,
+      0.125
+     ],
+     "size": [
+      0.5,
+      0.5
+     ],
+     "tileU": false,
+     "notes": "One old spill."
+    },
+    "rust_stain": {
+     "uv": [
+      0.25,
+      0.0,
+      0.125,
+      0.125
+     ],
+     "size": [
+      0.5,
+      0.5
+     ],
+     "tileU": false,
+     "notes": "Under a leaking implement or a plate."
+    },
+    "dust_drift": {
+     "uv": [
+      0.375,
+      0.0,
+      0.375,
+      0.125
+     ],
+     "size": [
+      1.5,
+      0.5
+     ],
+     "tileU": true,
+     "notes": "Silt blown across the lane; soft tongues along U."
+    },
+    "weeds_crack": {
+     "uv": [
+      0.75,
+      0.0,
+      0.25,
+      0.125
+     ],
+     "size": [
+      1.0,
+      0.5
+     ],
+     "tileU": true,
+     "notes": "Grass and grit in a joint, along U."
+    }
+   }
+  }
+ },
+ "macro": {
+  "ground_macro_fields": {
+   "texture": "ground_macro_fields",
+   "size": [
+    512,
+    512
+   ],
+   "metres": [
+    512,
+    512
+   ],
+   "linear": true,
+   "notes": "Tile over 512 m. R brightness, G drainage and green-up (dendritic swales), B crop vigour or ripeness, A fine mottling. All tile, all spread over 0..1 with mean near a half (G is mostly low)."
+  },
+  "ground_macro_tracks": {
+   "texture": "ground_macro_tracks",
+   "size": [
+    1024,
+    1024
+   ],
+   "metres": [
+    36.576,
+    36.576
+   ],
+   "linear": true,
+   "notes": "Tile over 36.6 m. R sprayer tramline pair along V, G drill passes 9.14 m wide with doubled seams (0.5 neutral), B two-track and cattle trails for pasture, A bare patches."
+  },
+  "road_profile_blacktop": {
+   "texture": "road_profile_blacktop",
+   "size": [
+    256,
+    1024
+   ],
+   "metres": [
+    7.4,
+    29.6
+   ],
+   "linear": true,
+   "notes": "Cross section of CR14: U spans the 7.4 m between lane edges, V repeats every 29.6 m. R brightness (0.5 neutral; polished wheel paths, oil strip), G crack and ravel likelihood, B dust and grit from the shoulder, A rut depth for standing water."
+  },
+  "road_profile_gravel": {
+   "texture": "road_profile_gravel",
+   "size": [
+    256,
+    1024
+   ],
+   "metres": [
+    6.6,
+    26.4
+   ],
+   "linear": true,
+   "notes": "Cross section of gravel or clay roads: U spans 6.6 m, V repeats every 26.4 m. R brightness, G loose rock windrows, B grass creeping in, A rut depth."
+  },
+  "bld_silo_stain_a": {
+   "texture": "bld_silo_stain_a",
+   "size": [
+    512,
+    1024
+   ],
+   "metres": [
+    "circumference",
+    38
+   ],
+   "linear": false,
+   "notes": "Multiply by 1.25 over concrete_silo. U wraps the shaft once (tiles), V is the full 38 m height, top of the image is the top of the shaft."
+  },
+  "bld_grime": {
+   "texture": "bld_grime",
+   "size": [
+    512,
+    512
+   ],
+   "metres": [
+    4,
+    4
+   ],
+   "linear": true,
+   "notes": "Tile over 4 m on walls, V up. R rain streaking, G distinct drips, B blotch, A slow tone drift."
+  }
+ },
+ "fx": {
+  "fx_smoke_rlt": {
+   "texture": "fx_smoke_rlt",
+   "size": [
+    1024,
+    1024
+   ],
+   "notes": "Sixteen dense smoke puffs, 4 x 4. RGB = light from right, left, top; A = opacity.",
+   "frames": [
+    4,
+    4
+   ]
+  },
+  "fx_smoke_bbf": {
+   "texture": "fx_smoke_bbf",
+   "size": [
+    1024,
+    1024
+   ],
+   "notes": "Companion: RGB = light from bottom, back, front; A = thickness.",
+   "frames": [
+    4,
+    4
+   ]
+  },
+  "fx_dust_rlt": {
+   "texture": "fx_dust_rlt",
+   "size": [
+    1024,
+    1024
+   ],
+   "notes": "Sixteen thin, ragged dust puffs, 4 x 4. RGB = light from right, left, top; A = opacity.",
+   "frames": [
+    4,
+    4
+   ]
+  },
+  "fx_dust_bbf": {
+   "texture": "fx_dust_bbf",
+   "size": [
+    1024,
+    1024
+   ],
+   "notes": "Companion: RGB = light from bottom, back, front; A = thickness.",
+   "frames": [
+    4,
+    4
+   ]
+  },
+  "fx_flame": {
+   "texture": "fx_flame",
+   "size": [
+    1024,
+    1024
+   ],
+   "notes": "8 x 8 looping flame, 64 frames, about 24 per second, base at the bottom centre of each cell. RGB sRGB emission colour, A cover. Use additive or premultiplied.",
+   "frames": [
+    8,
+    8
+   ],
+   "fps": 24
+  },
+  "fx_windshield_drops": {
+   "texture": "fx_windshield_drops",
+   "size": [
+    1024,
+    1024
+   ],
+   "notes": "Tiling, 0.35 m. RG normal, B water thickness, A one random value per drop (threshold it with rain amount to let drops appear and be wiped one by one).",
+   "metres": 0.35
+  },
+  "fx_windshield_rivulets": {
+   "texture": "fx_windshield_rivulets",
+   "size": [
+    1024,
+    1024
+   ],
+   "notes": "Tiling, 0.35 m, runs along V: scroll V down (or up with airspeed). RG normal, B thickness, A random value per run.",
+   "metres": 0.35
+  },
+  "water_ripple_n": {
+   "texture": "water_ripple_n",
+   "size": [
+    512,
+    512
+   ],
+   "notes": "Tiling, 4 m. Wind ripple and small chop."
+  },
+  "water_flow_n": {
+   "texture": "water_flow_n",
+   "size": [
+    512,
+    512
+   ],
+   "notes": "Tiling, 6 m. River surface drawn out along V, the direction of flow."
+  },
+  "water_foam": {
+   "texture": "water_foam",
+   "size": [
+    512,
+    512
+   ],
+   "notes": "Tiling, 3 m. R foam web, G broken foam, B patchiness.",
+   "metres": 3
+  },
+  "fx_splash": {
+   "texture": "fx_splash",
+   "size": [
+    512,
+    512
+   ],
+   "notes": "4 x 4 raindrop splash seen from the side, 16 frames, about 0.25 s. White with alpha; the water surface is 20% above the bottom of the cell.",
+   "frames": [
+    4,
+    4
+   ],
+   "fps": 60
+  },
+  "fx_rain_streaks": {
+   "texture": "fx_rain_streaks",
+   "size": [
+    512,
+    512
+   ],
+   "notes": "8 streaks side by side (64 x 512 each). RG normal across the streak, B core highlight, A opacity.",
+   "frames": [
+    8,
+    1
+   ]
+  },
+  "fx_sparks": {
+   "texture": "fx_sparks",
+   "size": [
+    512,
+    256
+   ],
+   "notes": "4 x 2: four flying sparks (head at the bottom), four pops. sRGB emission, additive.",
+   "frames": [
+    4,
+    2
+   ]
+  },
+  "fx_fragments_a": {
+   "texture": "fx_fragments_a",
+   "size": [
+    1024,
+    512
+   ],
+   "notes": "8 x 4 cells: 8 torn leaves, 12 straws (long axis V), 6 chaff clusters, 6 wood splinters. sRGB albedo and alpha, two-sided.",
+   "frames": [
+    8,
+    4
+   ],
+   "kinds": [
+    "leaf",
+    "leaf",
+    "leaf",
+    "leaf",
+    "leaf",
+    "leaf",
+    "leaf",
+    "leaf",
+    "straw",
+    "straw",
+    "straw",
+    "straw",
+    "straw",
+    "straw",
+    "straw",
+    "straw",
+    "straw",
+    "straw",
+    "straw",
+    "straw",
+    "chaff",
+    "chaff",
+    "chaff",
+    "chaff",
+    "chaff",
+    "chaff",
+    "splinter",
+    "splinter",
+    "splinter",
+    "splinter",
+    "splinter",
+    "splinter"
+   ]
+  },
+  "fx_fragments_n": {
+   "texture": "fx_fragments_n",
+   "size": [
+    1024,
+    512
+   ],
+   "notes": "Normals for fx_fragments_a.",
+   "frames": [
+    8,
+    4
+   ]
+  },
+  "fx_lens_dirt": {
+   "texture": "fx_lens_dirt",
+   "size": [
+    1024,
+    512
+   ],
+   "notes": "Multiply bloom or sun glare by this; stretch over the screen."
+  }
+ }
+}

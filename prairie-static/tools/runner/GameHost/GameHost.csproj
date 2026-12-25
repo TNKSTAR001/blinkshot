@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The game on a machine without a screen. Usage and examples: README.md. The script next to this file builds faster and copes with modules that do not compile at the moment. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>GameHost</AssemblyName>
+    <RootNamespace>PrairieStatic.Runner.Host</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Optimize>true</Optimize>
+    <DebugType>portable</DebugType>
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+    <NoWarn>$(NoWarn);CS1591;CS0649</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Stand-ins for simulation modules that are not wired up yet; used with a warning, never silently. -->
+    <Compile Include="$(UnityAssets)/Tests/EditMode/Doubles/Doubles.cs" LinkBase="StandIns" />
+    <ProjectReference Include="$(RunnerRoot)Game/Game.csproj" />
+  </ItemGroup>
+</Project>

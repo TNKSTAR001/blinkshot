@@ -1,0 +1,26 @@
+# What the editor makes for itself and can make again
+/Library/
+/Temp/
+/Obj/
+/Logs/
+/UserSettings/
+/MemoryCaptures/
+/Recordings/
+/Builds/
+/.utmp/
+/mono_crash.*
+
+# Files of code editors
+/.vs/
+/.vscode/
+/.idea/
+*.csproj
+*.sln
+*.slnx
+*.DotSettings.user
+
+# Signing keys stay outside the project folder; docs/BUILDING.md says where
+*.keystore
+*.jks
+*.p12
+*.pepk

@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!30 &1
+GraphicsSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 16
+  m_Deferred:
+    m_Mode: 1
+    m_Shader: {fileID: 69, guid: 0000000000000000f000000000000000, type: 0}
+  m_DeferredReflections:
+    m_Mode: 1
+    m_Shader: {fileID: 74, guid: 0000000000000000f000000000000000, type: 0}
+  m_ScreenSpaceShadows:
+    m_Mode: 1
+    m_Shader: {fileID: 64, guid: 0000000000000000f000000000000000, type: 0}
+  m_DepthNormals:
+    m_Mode: 1
+    m_Shader: {fileID: 62, guid: 0000000000000000f000000000000000, type: 0}
+  m_MotionVectors:
+    m_Mode: 1
+    m_Shader: {fileID: 75, guid: 0000000000000000f000000000000000, type: 0}
+  m_LightHalo:
+    m_Mode: 1
+    m_Shader: {fileID: 105, guid: 0000000000000000f000000000000000, type: 0}
+  m_LensFlare:
+    m_Mode: 1
+    m_Shader: {fileID: 102, guid: 0000000000000000f000000000000000, type: 0}
+  m_VideoShadersIncludeMode: 0
+  m_AlwaysIncludedShaders:
+  - {fileID: 7, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 15104, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 15105, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 15106, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 10753, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 10770, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 10783, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 4800000, guid: 95bc8e1bb08266d8e8e6b0335c645442, type: 3}
+  - {fileID: 4800000, guid: 47dab8a6361c7b2b2507ea57d96073a6, type: 3}
+  - {fileID: 4800000, guid: 87e2cd6f9f634823c48ffcbcb405c444, type: 3}
+  - {fileID: 4800000, guid: 474a2f1ab4bdb59ab4c343534be9091e, type: 3}
+  - {fileID: 4800000, guid: 44554f7c23ea9fce7064f9bb15d67bf7, type: 3}
+  - {fileID: 4800000, guid: 6195a5cd622f2cd639dcb692a953cb73, type: 3}
+  - {fileID: 4800000, guid: 33edb33e79e951a5054262c9aca26deb, type: 3}
+  - {fileID: 4800000, guid: b9145822d4882de767e9206bbe7aad23, type: 3}
+  - {fileID: 4800000, guid: 65d901029caf9c11c4a70b42cb401dbe, type: 3}
+  - {fileID: 4800000, guid: 47486bb1701fe5c5df68b1be31012d6e, type: 3}
+  - {fileID: 4800000, guid: c67f9be2b4933dd1475bb9c015c4339f, type: 3}
+  - {fileID: 4800000, guid: 89b04822a641b2753a30db5440dab517, type: 3}
+  - {fileID: 4800000, guid: 294722d9d13e9e82cfa23c6e0a165511, type: 3}
+  - {fileID: 4800000, guid: 81909ba3a27bb87fb3616385865aacd5, type: 3}
+  - {fileID: 4800000, guid: 659a3b7b928607cbe23a90af56539c5c, type: 3}
+  - {fileID: 4800000, guid: 48f6741e19714c19aa96e5102b17cfe9, type: 3}
+  - {fileID: 4800000, guid: bcb7ba6bc5cc82b76c9c63dda2d205cc, type: 3}
+  - {fileID: 4800000, guid: 8056bed859a98dfb0f5ef44f0f05ca42, type: 3}
+  - {fileID: 4800000, guid: 00438dae5acda9d1c49a2e29625078c5, type: 3}
+  - {fileID: 4800000, guid: ccedb583b07246e3a47c7ef792812050, type: 3}
+  - {fileID: 4800000, guid: c547702fe9cae8840e207f97ce58b6ff, type: 3}
+  - {fileID: 4800000, guid: b5ee620d492dfc89117368164b6ff577, type: 3}
+  - {fileID: 4800000, guid: 6e6b022c5dfde7aa9b28327c4e77f875, type: 3}
+  - {fileID: 4800000, guid: 4c9f463d78771fbd6ea81c07bd2b84cb, type: 3}
+  - {fileID: 4800000, guid: dc331f8bd20de3c66f70c583530f58ae, type: 3}
+  m_PreloadedShaders: []
+  m_PreloadShadersBatchTimeLimit: -1
+  m_SpritesDefaultMaterial: {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  m_CustomRenderPipeline: {fileID: 11400000, guid: b3e4c2c7a4dd394c88080bc5884af53d, type: 2}
+  m_TransparencySortMode: 0
+  m_TransparencySortAxis: {x: 0, y: 0, z: 1}
+  m_DefaultRenderingPath: 1
+  m_DefaultMobileRenderingPath: 1
+  m_TierSettings: []
+  m_LightmapStripping: 0
+  m_FogStripping: 0
+  m_InstancingStripping: 0
+  m_BrgStripping: 0
+  m_LightmapKeepPlain: 1
+  m_LightmapKeepDirCombined: 1
+  m_LightmapKeepDynamicPlain: 1
+  m_LightmapKeepDynamicDirCombined: 1
+  m_LightmapKeepShadowMask: 1
+  m_LightmapKeepSubtractive: 1
+  m_FogKeepLinear: 1
+  m_FogKeepExp: 1
+  m_FogKeepExp2: 1
+  m_AlbedoSwatchInfos: []
+  m_RenderPipelineGlobalSettingsMap:
+    UnityEngine.Rendering.Universal.UniversalRenderPipeline: {fileID: 11400000, guid: bb8e5fb00b9cc08ed57b5d67f5981b23, type: 2}
+  m_LightsUseLinearIntensity: 1
+  m_LightsUseColorTemperature: 1
+  m_LogWhenShaderIsCompiled: 0
+  m_LightProbeOutsideHullStrategy: 0
+  m_CameraRelativeLightCulling: 0
+  m_CameraRelativeShadowCulling: 0

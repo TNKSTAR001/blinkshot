@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Console tool: .shader files in, one shader pack out. Needs glslangValidator and spirv-cross on the PATH. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ShaderBaker</AssemblyName>
+    <RootNamespace>PrairieStatic.Runner.Baker</RootNamespace>
+    <UseAppHost>false</UseAppHost>
+    <Optimize>true</Optimize>
+    <DebugType>portable</DebugType>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../UnityShim/UnityShim.csproj" />
+    <AssemblyMetadata Include="RunnerRoot" Value="$(RunnerRoot)" />
+  </ItemGroup>
+</Project>

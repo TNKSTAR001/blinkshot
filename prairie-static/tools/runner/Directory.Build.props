@@ -1,0 +1,19 @@
+<Project>
+  <!--
+    Private build folders, so several people can build at once: dotnet build -p:Work=/tmp/me
+    Each project gets its own obj and bin folder under Work.
+  -->
+  <PropertyGroup>
+    <Work Condition="'$(Work)' == ''">$(MSBuildThisFileDirectory).work</Work>
+    <BaseIntermediateOutputPath>$(Work)/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+    <BaseOutputPath>$(Work)/bin/$(MSBuildProjectName)/</BaseOutputPath>
+    <RunnerRoot>$(MSBuildThisFileDirectory)</RunnerRoot>
+    <UnityAssets>$(MSBuildThisFileDirectory)../../unity/PrairieStatic/Assets/PrairieStatic</UnityAssets>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

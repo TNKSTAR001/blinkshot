@@ -1,0 +1,9 @@
+# The editor writes line feeds on every system. Without this, Git for Windows shows every scene and .meta as changed.
+* text=auto eol=lf
+
+*.bytes binary
+*.png binary
+*.jpg binary
+*.ogg binary
+*.wav binary
+*.ttf binary
