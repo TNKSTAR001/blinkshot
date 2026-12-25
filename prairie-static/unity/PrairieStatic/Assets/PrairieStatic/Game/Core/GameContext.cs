@@ -35,7 +35,19 @@ namespace PrairieStatic.Game
         void Teardown();
     }
 
-    /// <summary>Everything a view may use. One instance per session.</summary>
+    /// <summary>
+    /// A view that outlives sessions: the interface and the sound, which are needed on the title page too. Build runs once at start-up while Sim is null.
+    /// SessionChanged follows every start (Sim set, session views built) and every end (Sim null again).
+    /// </summary>
+    public interface IPersistentView : IGameView
+    {
+        void SessionChanged(GameContext g);
+    }
+
+    /// <summary>
+    /// Everything a view may use. One instance for the whole run. Sim and Root belong to the current session and are null outside one; views that live
+    /// only during a session can rely on them from Build to Teardown.
+    /// </summary>
     public sealed class GameContext
     {
         /// <summary>Read-only by convention: the only way to influence the simulation is Controls.</summary>

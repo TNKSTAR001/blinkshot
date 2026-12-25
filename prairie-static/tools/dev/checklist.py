@@ -40,7 +40,7 @@ def render(doc):
         row = [i for i in items if i["build"] == b]
         o.append(f"| {b} | " + " | ".join(str(sum(i["status"] == k for i in row)) for k in doc["statuses"]) + f" | {len(row)} |")
     for s in doc["sections"]:
-        o += ["", f"## {s['title']} (brief section {s['spec']})" if s["spec"].isdigit() else f"\n## {s['title']}", "", "| | Requirement | Build | Status | Where | Check by playing |", "|---|---|---|---|---|---|"]
+        o += ["", f"## {s['title']} (brief section {s['spec']})" if s["spec"].isdigit() else f"## {s['title']}", "", "| | Requirement | Build | Status | Where | Check by playing |", "|---|---|---|---|---|---|"]
         for i in s["items"]:
             where = "<br>".join(f"[{pathlib.PurePath(w).name}](../{w})" for w in i["where"])
             text = i["text"] + (f"<br>*{i['note']}*" if i["note"] else "")

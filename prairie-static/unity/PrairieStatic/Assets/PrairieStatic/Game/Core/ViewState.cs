@@ -12,6 +12,10 @@ namespace PrairieStatic.Game
         /// <summary>Wanted view. ProbeFeed and TowerFeed use FeedId. The director may refuse (no signal, door shut) and says why in Refusal.</summary>
         public CameraMode Requested = CameraMode.Cockpit; public int FeedId = -1;
         public CameraMode Active = CameraMode.Cockpit; public string Refusal;
+        /// <summary>Where the player's head is turned: compass yaw and pitch (up positive), radians. Kept by the camera director from Controls.TakeLook and sent with every PlayerCommand.</summary>
+        public float Yaw, Pitch;
+        /// <summary>Set by an automated run to hold the camera at a fixed pose; the director obeys it before anything else.</summary>
+        public bool Override; public Vector3 OverridePosition; public Quaternion OverrideRotation = Quaternion.identity; public float OverrideFovDeg = 50f;
         /// <summary>Camera actually used this frame.</summary>
         public Vector3 Position; public Quaternion Rotation = Quaternion.identity; public float VerticalFovDeg = 60f;
         /// <summary>True while the ears are inside a cab, and how open it is (doors, windows, broken glass), 0..1.</summary>

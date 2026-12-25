@@ -26,6 +26,8 @@ Rules:
 - **Interpolate.** Draw at `FrameInfo.Time`. Bodies: `Conv.Between(PreviousBody, Body, Alpha)`. Weather and vortices: `GetCells(f.Time, …)`, `GetVortices(f.Time, …)`.
 - **React to events, but survive without them.** Loading a save delivers no history, so every lasting visual (missing panel, dark house, burnt field, broken window) must be derivable from
   state. Events only trigger one-shots: a flash, a puff, a crack.
+- **Copy, then draw.** Read the simulation only in `Build`, `OnEvent` and `Frame`. An `IFramePass` works from what its view copied during `Frame`: the simulation may already be running the next tick on
+  another thread while the frame renders.
 - **Never decide.** If a view needs a fact the simulation does not have, ask for it in the report; do not invent it.
 - **Budget** at High on a Galaxy S25, 60 FPS: all views together 4 ms of main thread, no garbage per frame in steady state, under 350 draw calls and 1.2 M triangles in a typical driving view.
 - **Same information at every quality level.** See `Quality`.
@@ -120,5 +122,17 @@ nearby flashes and range. Ducking is gentle: weather dips a little under speech.
 
 ### Application (`Game/App`)
 
-`GameApp` (one component in the scene, creates everything else), `GameSession` (SimWorld, clock, commands, autosave on phase changes, on pause and every 45 s, resume after a kill), flow states, stepped loading, input mapping for touch, pad, keyboard and tilt, demonstrations (two houses, strike, vortex lab), Chase Review data, photo capture to JPEG, dynamic resolution, developer overlay (F-key or settings switch), and `LaunchOptions` that a host can fill in
-to open any state directly: scenario, seed, saved world, clock, camera, page, scripted driver, screenshot list. Everything visible in the automated runs goes through these options, never through special scenes.
+`GameApp` is the only component in the scene; it creates everything else and implements `IGameFlow`.
+
+- **Start**: settings, libraries, persistent views (interface, sound), then the title page over the living district: the default scenario is loaded once at start and runs quietly behind the title, so the first thing
+  anyone sees is wind in the wheat and a storm on the horizon.
+- **Session**: `GameSession` owns a `SimWorld`. The world is created on a worker thread, session views are built in time slices, the loading page shows honest progress. One `PlayerCommand` per tick from `ControlState`, or from the scripted driver.
+  An option runs the ticks on a worker between the end of one `Update` and the start of the next; results are identical either way and a test proves it. Pause, focus loss, back gesture and calls release held controls and save.
+- **Saves**: on phase changes, on pause and every 45 s of play; resume after the process is killed; retry with the same or a new seed without going back to the title; nothing is ever paid twice.
+- **Input**: `InputRouter` maps pad, keyboard and tilt onto `ControlState`; touch controls are interface widgets that write to the same object. The device used last decides which hints are shown.
+- **Demonstrations**: two houses, strike, vortex lab, all ordinary scenarios opened from one page.
+- **Pictures**: the shutter renders the finished frame without interface into a texture, stores a JPEG and links it to the `PhotoRecord`.
+- **Pace**: dynamic resolution holds the frame time, thermal state lowers it early, 30, 60 or 120 frames per second.
+- **Developer overlay**: frame and tick times by system, wind and pressure at the camera, active bodies, dominant cause of the last failures, vortex readout. Off by default.
+- **`LaunchOptions`** let a host open any state directly: scenario, seed, saved world, seconds to fast-forward, page, scripted driver and decision, view list, interface on or off, and a list of shots (simulation time, camera or pose, lens, name).
+  Every automated picture and playthrough goes through these options, so what is tested is the game itself.

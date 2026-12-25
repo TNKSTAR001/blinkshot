@@ -20,7 +20,6 @@ Builds: **M1** The Bridge at Dusk; **A** Next build A: sky, tornado life cycle, 
 | C | 0 | 0 | 0 | 39 | 39 |
 | D | 0 | 0 | 0 | 12 | 12 |
 
-
 ## The moment to build toward
 
 | | Requirement | Build | Status | Where | Check by playing |
