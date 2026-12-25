@@ -1,0 +1,563 @@
+{
+ "note": "Fixed pictures for judging the look of a build. Times and places follow docs/design/DISTRICT.md. Rendered by render.py.",
+ "runs": [
+  {
+   "id": "land",
+   "about": "The district in evening light, before anything has happened",
+   "launch": {
+    "scenario": "bridge_at_dusk",
+    "interface": false,
+    "shots": [
+     {
+      "name": "wheat_low",
+      "when": "18:34:20",
+      "from": "420,1.1,-30",
+      "at": "bearing:285,1",
+      "lens": 35
+     },
+     {
+      "name": "wheat_edge",
+      "when": "18:34:20",
+      "from": "300,1.6,-9",
+      "at": "300,0.6,-160",
+      "lens": 28
+     },
+     {
+      "name": "bluff_view",
+      "when": "18:34:20",
+      "from": "place:bluff_overlook,1.7",
+      "at": "bearing:284,1",
+      "lens": 24
+     },
+     {
+      "name": "elevator",
+      "when": "18:34:20",
+      "from": "place:coop_pulloff+30@180,1.7",
+      "at": "120,17,92",
+      "lens": 24
+     },
+     {
+      "name": "dahl_yard",
+      "when": "18:34:20",
+      "from": "place:dahl_farm+62@165,1.7",
+      "at": "835,3.5,1392",
+      "lens": 35
+     },
+     {
+      "name": "reyes_front",
+      "when": "18:34:20",
+      "from": "1078,1.7,1229",
+      "at": "1120,2.6,1238",
+      "lens": 28
+     },
+     {
+      "name": "barn",
+      "when": "18:34:20",
+      "from": "700,1.7,1418",
+      "at": "742,4,1452",
+      "lens": 35
+     },
+     {
+      "name": "hollis_shed",
+      "when": "18:34:20",
+      "from": "-92,1.7,846",
+      "at": "-148,2.6,872",
+      "lens": 35
+     },
+     {
+      "name": "bridge_side",
+      "when": "18:34:20",
+      "from": "2304,1.7,-74",
+      "at": "2400,7.5,0",
+      "lens": 28
+     },
+     {
+      "name": "river_low",
+      "when": "18:34:20",
+      "from": "2378,1.9,-120",
+      "at": "2402,4,0",
+      "lens": 24
+     },
+     {
+      "name": "windmill",
+      "when": "18:34:20",
+      "from": "-566,1.6,446",
+      "at": "-610,6,480",
+      "lens": 40
+     },
+     {
+      "name": "draw_trees",
+      "when": "18:34:20",
+      "from": "60,1.7,560",
+      "at": "200,4,700",
+      "lens": 35
+     },
+     {
+      "name": "pole_row",
+      "when": "18:34:20",
+      "from": "900,1.7,-7",
+      "at": "bearing:271,2",
+      "lens": 85
+     },
+     {
+      "name": "tolliver",
+      "when": "18:34:20",
+      "from": "3560,1.7,-62",
+      "at": "3700,16,240",
+      "lens": 28
+     }
+    ]
+   },
+   "judge": {
+    "wheat_low": "Backlit wheat: single heads near the lens, one continuous field to the horizon, no tiling",
+    "wheat_edge": "Shoulder, ditch, fence and crop meet believably",
+    "bluff_view": "The hero panorama: river, bridge, fields, elevator, storm; depth by haze",
+    "elevator": "Scale and weathering of the concrete, annex, spouts",
+    "dahl_yard": "A 1948 farmhouse that people live in",
+    "reyes_front": "A 2012 ranch house, clearly newer than the Dahls'",
+    "hollis_shed": "Tired tin on poles, wires behind it",
+    "bridge_side": "Pratt truss a reader of bridges would believe; water, banks",
+    "draw_trees": "Cottonwoods with volume, not cards",
+    "pole_row": "Wires calm and unbroken to the horizon"
+   }
+  },
+  {
+   "id": "road",
+   "about": "Driving from the diner to the probe site as the scripted driver does it",
+   "launch": {
+    "scenario": "bridge_at_dusk",
+    "driver": true,
+    "interface": true,
+    "shots": [
+     {
+      "name": "start_seat",
+      "when": "18:34:08",
+      "from": "cockpit",
+      "ui": true
+     },
+     {
+      "name": "bridge_seat",
+      "when": "18:34:46",
+      "from": "cockpit",
+      "ui": true
+     },
+     {
+      "name": "blacktop_chase",
+      "when": "18:35:30",
+      "from": "chase",
+      "ui": true
+     },
+     {
+      "name": "blacktop_hood",
+      "when": "18:36:00",
+      "from": "hood"
+     },
+     {
+      "name": "pass_by",
+      "when": "18:36:20",
+      "from": "truck+4.6,-0.2,13",
+      "at": "truck",
+      "lens": 50
+     },
+     {
+      "name": "gravel_dust",
+      "when": "18:37:25",
+      "from": "truck+3.4,0.9,-11",
+      "at": "truck",
+      "lens": 28
+     },
+     {
+      "name": "gravel_chase",
+      "when": "18:37:40",
+      "from": "chase",
+      "ui": true
+     },
+     {
+      "name": "seat_side",
+      "when": "18:37:50",
+      "from": "truck+0.35,1.35,0.35",
+      "at": "truck+-1.2,1.05,1.2",
+      "lens": 24
+     },
+     {
+      "name": "probe_down",
+      "when": "18:38:40",
+      "from": "thirdperson",
+      "ui": true
+     },
+     {
+      "name": "probe_low",
+      "when": "18:39:10",
+      "from": "probe:0",
+      "ui": true
+     }
+    ]
+   },
+   "judge": {
+    "start_seat": "The first thing a player sees in play",
+    "bridge_seat": "Truss shadows over the hood",
+    "blacktop_chase": "Truck and storm share the frame",
+    "pass_by": "Panning shot: wheels, stance, reflections, spray or dust",
+    "gravel_dust": "A plume that hangs, drifts and takes the light",
+    "seat_side": "Cab at 30 cm: dash, hands, wheel, dirt on glass",
+    "probe_down": "Hands on the probe, feet on the ground, wind in the jacket"
+   }
+  },
+  {
+   "id": "storm",
+   "about": "The supercell and its tornado from the co-op pull-off, minute by minute",
+   "launch": {
+    "scenario": "bridge_at_dusk",
+    "interface": false,
+    "shots": [
+     {
+      "name": "s1834_wide",
+      "when": "18:34:30",
+      "from": "place:coop_pulloff,1.7",
+      "at": "storm",
+      "lens": 18
+     },
+     {
+      "name": "s1837_wide",
+      "when": "18:37:00",
+      "from": "place:coop_pulloff,1.7",
+      "at": "storm",
+      "lens": 20
+     },
+     {
+      "name": "s1839_base",
+      "when": "18:39:00",
+      "from": "place:coop_pulloff,1.7",
+      "at": "storm",
+      "lens": 35
+     },
+     {
+      "name": "s1840_dust",
+      "when": "18:40:45",
+      "from": "place:coop_pulloff,1.7",
+      "at": "storm",
+      "lens": 70
+     },
+     {
+      "name": "s1841_cone",
+      "when": "18:41:30",
+      "from": "place:coop_pulloff,1.7",
+      "at": "tornado",
+      "lens": 50
+     },
+     {
+      "name": "s1842_close",
+      "when": "18:42:00",
+      "from": "place:coop_pulloff,1.7",
+      "at": "tornado",
+      "lens": 28
+     },
+     {
+      "name": "s1843_east",
+      "when": "18:43:20",
+      "from": "place:coop_pulloff,1.7",
+      "at": "tornado",
+      "lens": 50
+     },
+     {
+      "name": "s1844_rope",
+      "when": "18:44:50",
+      "from": "place:coop_pulloff,1.7",
+      "at": "tornado",
+      "lens": 85
+     },
+     {
+      "name": "s1846_after",
+      "when": "18:46:30",
+      "from": "place:coop_pulloff,1.7",
+      "at": "storm",
+      "lens": 24
+     }
+    ]
+   },
+   "judge": {
+    "s1834_wide": "Tower, anvil, flanking line, rain core: one organised storm",
+    "s1839_base": "Wall cloud lowers on the rain side, clear slot cuts in",
+    "s1840_dust": "Dust under a gap before any funnel reaches down",
+    "s1841_cone": "Turning column, no seam to the wall cloud",
+    "s1842_close": "Closest approach",
+    "s1844_rope": "Leaning and thinning, still one connected tube"
+   }
+  },
+  {
+   "id": "near",
+   "about": "The tornado close up and from the air",
+   "launch": {
+    "scenario": "bridge_at_dusk",
+    "interface": false,
+    "skip": "18:41:00",
+    "shots": [
+     {
+      "name": "n_wall",
+      "when": "18:41:50",
+      "from": "tornado+260@195,1.7",
+      "at": "tornado",
+      "lens": 20
+     },
+     {
+      "name": "n_mid",
+      "when": "18:41:55",
+      "from": "tornado+900@165,1.7",
+      "at": "tornado",
+      "lens": 35
+     },
+     {
+      "name": "n_far",
+      "when": "18:42:05",
+      "from": "tornado+3200@110,1.7",
+      "at": "tornado",
+      "lens": 85
+     },
+     {
+      "name": "n_pencil",
+      "when": "18:42:10",
+      "from": "tornado+9000@100,3",
+      "at": "tornado",
+      "lens": 135
+     },
+     {
+      "name": "n_air",
+      "when": "18:42:20",
+      "from": "tornado+700@200,260",
+      "at": "tornado",
+      "lens": 24
+     },
+     {
+      "name": "n_backlit",
+      "when": "18:42:30",
+      "from": "tornado+1500@106,1.7",
+      "at": "tornado",
+      "lens": 50
+     }
+    ]
+   },
+   "judge": {
+    "n_wall": "A wall of moving detail, not a smooth cylinder",
+    "n_pencil": "Reads as a tornado even as a thin line",
+    "n_air": "Swath in the wheat behind it, dust turning the right way",
+    "n_backlit": "Against the bright slot"
+   }
+  },
+  {
+   "id": "after",
+   "about": "What is left behind",
+   "launch": {
+    "scenario": "bridge_at_dusk",
+    "interface": false,
+    "skip": "18:44:00",
+    "shots": [
+     {
+      "name": "a_shed",
+      "when": "18:47:00",
+      "from": "-92,1.7,846",
+      "at": "-148,2.6,872",
+      "lens": 35
+     },
+     {
+      "name": "a_reyes",
+      "when": "18:47:00",
+      "from": "1078,1.7,1229",
+      "at": "1120,2.6,1238",
+      "lens": 28
+     },
+     {
+      "name": "a_dahl",
+      "when": "18:47:00",
+      "from": "place:dahl_farm+62@165,1.7",
+      "at": "835,3.5,1392",
+      "lens": 35
+     },
+     {
+      "name": "a_barn",
+      "when": "18:47:00",
+      "from": "700,1.7,1418",
+      "at": "742,4,1452",
+      "lens": 35
+     },
+     {
+      "name": "a_swath",
+      "when": "18:47:00",
+      "from": "260,150,640",
+      "at": "0,0,900",
+      "lens": 24
+     },
+     {
+      "name": "a_road",
+      "when": "18:47:00",
+      "from": "9,1.5,820",
+      "at": "0,0.4,900",
+      "lens": 28
+     },
+     {
+      "name": "a_poles",
+      "when": "18:47:00",
+      "from": "40,1.7,1000",
+      "at": "20,4,820",
+      "lens": 35
+     }
+    ]
+   },
+   "judge": {
+    "a_shed": "Compare with hollis_shed",
+    "a_reyes": "Compare with reyes_front",
+    "a_dahl": "Compare with dahl_yard",
+    "a_swath": "Lodging that curves, scour, scattered tin",
+    "a_road": "Debris on the road is there to be driven round"
+   }
+  },
+  {
+   "id": "people",
+   "about": "The player and those who live here",
+   "launch": {
+    "scenario": "bridge_at_dusk",
+    "interface": false,
+    "shots": [
+     {
+      "name": "p_figure",
+      "when": "5",
+      "from": "player+-1.3,1.45,3.1",
+      "at": "player",
+      "lens": 40
+     },
+     {
+      "name": "p_face",
+      "when": "5",
+      "from": "player+0.25,1.62,0.92",
+      "at": "player+0,1.58,0",
+      "lens": 85
+     },
+     {
+      "name": "p_truck",
+      "when": "5",
+      "from": "truck+-5.4,0.55,6.2",
+      "at": "truck",
+      "lens": 35
+     },
+     {
+      "name": "p_ruth",
+      "when": "18:36:30",
+      "from": "833,1.6,1378",
+      "at": "833,1.4,1390",
+      "lens": 50
+     }
+    ]
+   },
+   "judge": {
+    "p_figure": "Proportion, cloth, stance",
+    "p_face": "Skin, eyes, hair at portrait distance",
+    "p_truck": "The truck as a good photographer would show it"
+   }
+  },
+  {
+   "id": "glass",
+   "about": "Rain, water on the windshield, headlamps",
+   "launch": {
+    "scenario": "bridge_at_dusk",
+    "interface": false,
+    "driver": true,
+    "decision": "cross",
+    "shots": [
+     {
+      "name": "g_rain_seat",
+      "when": "18:43:40",
+      "from": "cockpit"
+     },
+     {
+      "name": "g_rain_out",
+      "when": "18:43:40",
+      "from": "truck+3.8,0.6,8.5",
+      "at": "truck",
+      "lens": 50
+     },
+     {
+      "name": "g_rain_chase",
+      "when": "18:43:50",
+      "from": "chase"
+     },
+     {
+      "name": "g_bridge_rain",
+      "when": "18:44:30",
+      "from": "cockpit"
+     }
+    ]
+   },
+   "judge": {}
+  },
+  {
+   "id": "title",
+   "about": "The title page",
+   "launch": {
+    "page": "title",
+    "shots": [
+     {
+      "name": "page_title",
+      "when": "4",
+      "from": "player",
+      "ui": true
+     }
+    ]
+   },
+   "judge": {}
+  },
+  {
+   "id": "outlook",
+   "about": "The outlook page",
+   "launch": {
+    "page": "outlook",
+    "scenario": "bridge_at_dusk",
+    "shots": [
+     {
+      "name": "page_outlook",
+      "when": "4",
+      "from": "player",
+      "ui": true
+     }
+    ]
+   },
+   "judge": {}
+  },
+  {
+   "id": "result",
+   "about": "Result and review after a scripted chase",
+   "launch": {
+    "scenario": "bridge_at_dusk",
+    "driver": true,
+    "decision": "hold",
+    "until": "end",
+    "page": "result",
+    "shots": [
+     {
+      "name": "page_result",
+      "when": null,
+      "from": "player",
+      "ui": true
+     }
+    ]
+   },
+   "judge": {}
+  },
+  {
+   "id": "wind_lab",
+   "about": "Two houses, one changed connection",
+   "launch": {
+    "scenario": "wind_lab",
+    "interface": false,
+    "shots": [
+     {
+      "name": "w_before",
+      "when": "2",
+      "from": "place:range_overlook,1.7",
+      "at": "storm",
+      "lens": 35
+     }
+    ]
+   },
+   "judge": {}
+  }
+ ]
+}
