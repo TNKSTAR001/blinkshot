@@ -36,5 +36,10 @@ namespace PrairieStatic.Game.Tests
         {
             Assert.That(With("\"skin\":{\"floats\":{\"_Reflectance\":0.03}}").Get("skin").GetFloat("_Reflectance"), Is.EqualTo(0.03f).Within(1e-6f));
         }
+
+        [Test] public void Extra_colours_reach_the_shader()
+        {
+            Color c = With("\"leaf\":{\"shader\":\"Foliage\",\"colors\":{\"_Transmission\":[0.8,1,0.4]}}").Get("leaf").GetColor("_Transmission"); Assert.That(c.r, Is.EqualTo(0.8f).Within(0.004f)); Assert.That(c.b, Is.EqualTo(0.4f).Within(0.004f));
+        }
     }
 }

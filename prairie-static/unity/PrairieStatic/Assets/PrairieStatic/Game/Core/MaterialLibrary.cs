@@ -72,8 +72,9 @@ namespace PrairieStatic.Game
             m.SetFloat(Metallic, e.GetFloat("metallic", masked ? 1f : 0f)); m.SetFloat(Smoothness, e.GetFloat("smoothness", masked ? 1f : glass ? 0.97f : 0.35f)); m.SetFloat(NormalScale, e.GetFloat("normalScale", 1f)); m.SetFloat(Occlusion, e.GetFloat("occlusion", 1f));
             m.SetFloat(Cutoff, e.GetFloat("cutoff", 0.4f)); m.SetFloat(WetResponse, e.GetFloat("wetness", 1f));
             SaveNode glow = e["emission"]; m.SetColor(Emission, glow.Count >= 3 ? new Color(glow[0].AsFloat, glow[1].AsFloat, glow[2].AsFloat, 1f) : Color.black);
-            // Shader-specific numbers and textures that have no common meaning: { "floats": {"_Curvature": 0.3}, "textures": {"_FlakeMap": "veh_flake_n"} }
+            // Shader-specific numbers and textures that have no common meaning: { "floats": {"_Curvature": 0.3}, "colors": {"_Underside": [1.3, 1.3, 1.2]}, "textures": {"_FlakeMap": "veh_flake_n"} }
             SaveNode f = e["floats"]; foreach (string key in f.Keys) m.SetFloat(Shader.PropertyToID(key), f.GetFloat(key));
+            SaveNode k = e["colors"]; foreach (string key in k.Keys) { SaveNode v = k[key]; if (v.Count >= 3) m.SetColor(Shader.PropertyToID(key), new Color(v[0].AsFloat, v[1].AsFloat, v[2].AsFloat, v.Count > 3 ? v[3].AsFloat : 1f)); }
             SaveNode tx = e["textures"]; foreach (string key in tx.Keys) { Texture2D t = Texture(tx.GetString(key)); if (t != null) m.SetTexture(Shader.PropertyToID(key), t); }
             return m;
         }

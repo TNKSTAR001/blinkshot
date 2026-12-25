@@ -36,11 +36,15 @@ not fetch from GitHub.
 | `tiling` | **repeats per UV unit**, `[u, v]`. Shared tileable materials are used on UVs measured in **metres**, so there it is `1 / metres`. Models with their own 0–1 atlas use `[1, 1]` | `[1, 1]` |
 | `emission` | colour of the light the surface gives off, **linear**, may exceed 1 | none |
 | `wetness` | how much rain changes it: 0 never looks wet, 1 normal, above 1 for porous things that darken a lot | 1 |
-| `floats`, `textures` | shader-specific extras by property name: `{"_FlakeScale": 40}`, `{"_FlakeMap": "veh_flake_n"}` | |
+| `floats`, `colors`, `textures` | shader-specific extras by property name: `{"_FlakeScale": 40}`, `{"_Transmission": [0.95, 1, 0.55]}`, `{"_FlakeMap": "veh_flake_n"}`. Colours are sRGB unless the shader marks the property HDR | |
 | `notes` | anything a colleague should know | |
 
 For `Glass`, `color` is the tint of the pane and its alpha how strong the tint is (0 = clear), and `albedo` is what lies on the pane: its colour, and in its alpha how much it covers. Leave `albedo`
 out for clean glass. Lay glass UVs in metres with v up: drops and cracks are drawn at their real size.
+
+`Foliage` is for leaves, garden plants, weeds and twigs on cut-out cards; it bends and flutters in the game's wind by itself, about the origin of the object. Vertex colours: R occlusion, **G phase of the
+branch** 0–1, **B how loosely it hangs** (0 wood … 1 leaf), **A share of the sway** (0 at the root … 1 at the tip). The mask's B channel is how thin the leaf is: it scales the light that comes through.
+Useful extras: `_Stiffness` (1 ripe wheat, 4 twig, 30 trunk), `_Flutter` in metres, `_BentNormals` 0 for single flat leaves, colours `_Transmission` and `_Underside`.
 
 ## Textures
 

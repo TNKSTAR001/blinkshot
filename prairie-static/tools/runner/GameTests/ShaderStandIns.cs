@@ -19,7 +19,7 @@ public sealed class ShaderStandIns
         {
             var p = new List<PropertyData>();
             foreach (string t in new[] { "_BaseMap", "_NormalMap", "_MaskMap" }) p.Add(new PropertyData { Name = t, Type = ShaderPropertyType.Texture, DefaultTexture = "white", Dimension = TextureDimension.Tex2D });
-            foreach (string c in new[] { "_BaseColor", "_Emission" }) p.Add(new PropertyData { Name = c, Type = ShaderPropertyType.Color, X = 1f, Y = 1f, Z = 1f, W = 1f });
+            foreach (string c in new[] { "_BaseColor", "_Emission", "_Transmission" }) p.Add(new PropertyData { Name = c, Type = ShaderPropertyType.Color, X = 1f, Y = 1f, Z = 1f, W = 1f });
             foreach (string f in Floats) p.Add(new PropertyData { Name = f, Type = ShaderPropertyType.Float });
             list.Add(new ShaderData { Name = "PrairieStatic/" + name, Properties = p.ToArray() });
         }
