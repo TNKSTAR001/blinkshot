@@ -62,6 +62,8 @@ namespace PrairieStatic.Game
         public ISoundBus Sound;
         public ICaptions Captions;
         public IGameFlow Flow;
+        /// <summary>Null until the actors provide one; pages must cope.</summary>
+        public IStage Stage;
         /// <summary>Parent of every object the session creates; destroyed with it.</summary>
         public Transform Root;
         public Camera Camera;
