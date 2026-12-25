@@ -98,15 +98,15 @@ namespace PrairieStatic.Sim
                 SurfaceGrip grip = SurfaceTable.Evaluate(g, d.Tire, speed, d.Tire.PressureKpa * MathF.Max(0.1f, p01), Cleared * (1f - MathX.SmoothStep(0.03f, 0.10f, g.WaterDepth)));
                 Mu = grip.Peak * MathX.Clamp(1f - d.Tire.LoadSensitivity * (load / RatedLoad - 1f), 0.65f, 1.1f) * MathX.Lerp(0.74f, 1f, p01); float stiffness = grip.Stiffness * MathX.Lerp(0.35f, 1f, p01); if (s.Detached) { Mu = grip.Scrape; stiffness = 1f; } SlipPeak = grip.SlipPeak;
                 var patch = new Tyre.Patch { Vx = vx, Vy = vy, Tread = tread, Load = load, Peak = Mu, Slide = grip.Slide, SlipPeak = grip.SlipPeak, AnglePeak = grip.AnglePeak, Cx = d.Tire.LongStiffness * stiffness, Cy = d.Tire.CorneringStiffness * stiffness * LoadShare(load / RatedLoad), SigmaX = 0.62f * w.Radius, SigmaY = 1.2f * w.Radius };
-                Tyre.Result t = _tyre.Step(patch, h); float slide = MathF.Sqrt((vx - tread) * (vx - tread) + vy * vy), soil = _soil.Step(grip, at, f, load, vx, MathF.Abs(vx - tread), w.Radius, h);
+                Tyre.Result t = _tyre.Step(patch, h); float slide = MathF.Sqrt((vx - tread) * (vx - tread) + vy * vy), soil = _soil.Step(grip, hub, f, load, vx, MathF.Abs(vx - tread), w.Radius, h, out float ditch);
                 float water = grip.WaterDrag * w.Width * vx * MathF.Abs(vx) * MathF.Min(1f, load / RestLoad);
-                push = n * load + f * (t.Fx + soil - water) + side * t.Fy; upLoad = Vec3.Dot(push, up); r.AddStepForce(at, push - up * upLoad); kt *= MathX.Sq(Vec3.Dot(n, up));
+                push = n * load + f * (t.Fx + soil - water) + side * (t.Fy + ditch); upLoad = Vec3.Dot(push, up); r.AddStepForce(at, push - up * upLoad); kt *= MathX.Sq(Vec3.Dot(n, up));
                 TyreTorque = -t.Fx * Radius; SpinGain = t.SpinGain * Radius * Radius; RollTorque = (grip.Rolling + 0.10f * (1f - p01) * (1f - p01)) * load * Radius; Rho = t.Rho;
                 // The patch pulls from behind the steering axis: caster plus a pneumatic trail that vanishes as the patch slides.
                 AlignMoment = -t.Fy * (0.022f + 0.11f * w.Radius * MathF.Max(0f, 1f - t.Rho * 0.8f)) - t.Fx * 0.035f * MathF.Sign(w.HubLocal.X);
                 float moving = MathX.SmoothStep(0.05f, 0.5f, slide); s.Load = load; s.LongForce = t.Fx; s.LatForce = t.Fy; s.SlipRatio = t.Kappa; s.SlipAngle = t.Alpha; s.SlipFraction = MathF.Min(1f, t.Rho) * moving; s.Friction = Mu; s.Hydroplane = grip.Hydroplane; s.WaterDepth = g.WaterDepth; s.SinkDepth = _soil.Depth; s.ContactPoint = at; s.ContactNormal = n; s.Surface = g.Surface;
             }
-            else { _tyre = default; _soil.Clear(); s.Load = s.LongForce = s.LatForce = s.SlipRatio = s.SlipAngle = s.SlipFraction = s.Hydroplane = s.WaterDepth = s.SinkDepth = 0f; }
+            else { _tyre = default; _soil.Hop(hub, vel.Flat.Length, w.Radius, h); s.Load = s.LongForce = s.LatForce = s.SlipRatio = s.SlipAngle = s.SlipFraction = s.Hydroplane = s.WaterDepth = 0f; s.SinkDepth = _soil.Depth; }
 
             // Hub between carcass and strut, one linearly implicit step, so stiff stops and a rigid rim stay calm at 240 Hz.
             float antiRoll = mate.Detached || s.Detached ? 0f : i < 2 ? d.AntiRollFront : d.AntiRollRear, c = s.Compression, fs = Strut(r, w, antiRoll, mate.Compression, c, _rate, out float ks, out float cd), m = HubMass / h;

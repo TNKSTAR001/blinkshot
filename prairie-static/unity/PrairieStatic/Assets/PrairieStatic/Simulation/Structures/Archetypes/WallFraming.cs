@@ -112,7 +112,7 @@ namespace PrairieStatic.Sim
         {
             WallSpec w = r.Spec; Quat face = Facing(w.Normal); float width = u1 - u0, height = y1 - y0, area = width * height, mid = (u0 + u1) * 0.5f, ym = (y0 + y1) * 0.5f; int room = w.Room(mid, ym);
             var p = new WallPiece { Kind = kind, U0 = u0, U1 = u1, Y0 = y0, Y1 = y1, Frame = -1, Sheath = -1, Clad = -1, Label = label };
-            string frameStyle = kind == WallPieceKind.Pier ? w.FrameStyle : kind == WallPieceKind.Header ? w.FrameStyle + "-header" : w.FrameStyle + "-cripple";
+            string frameStyle = kind == WallPieceKind.Pier || w.FrameStyle != "stud-wall" ? w.FrameStyle : kind == WallPieceKind.Header ? "stud-wall-header" : "stud-wall-cripple";
             p.Frame = Part(label, ComponentKind.WallFrame, w.FrameMaterial, r.Point(mid, ym, w.FrameDepth * 0.5f), face, new Vec3(width * 0.5f, height * 0.5f, w.FrameDepth * 0.5f), area * w.FrameMass, frameStyle + ComponentStyle.Num("spacing", w.StudSpacing) + ComponentStyle.Num("drywall", w.DrywallDepth));
             // outer layers: reach the corner and cover plates where this piece touches the wall's edges
             bool left = u0 <= w.U0 + 1e-3f, right = u1 >= w.U1 - 1e-3f, bottom = y0 <= w.Y0 + 1e-3f, top = y1 >= w.Y1 - 1e-3f, split = w.HasSheathing && (kind == WallPieceKind.Pier || !w.MergeSmall || !w.HasCladding);

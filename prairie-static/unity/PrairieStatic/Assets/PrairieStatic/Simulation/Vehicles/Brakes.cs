@@ -47,8 +47,9 @@ namespace PrairieStatic.Sim
                 float want = on && driven && ahead > 0f ? MathF.Min(ahead * 900f, d.Wheels[i].BrakeTorque * 0.6f) : 0f; _spin[i] = MathX.MoveTowards(_spin[i], want, 9000f * h);
                 if (on && driven && s.Wheels[i].Contact) worst = MathF.Max(worst, (mine - speed) / MathF.Max(speed, 2.5f) / peak);
             }
-            // A little spin digs through slush and gravel; past two and a half times the peak it only polishes.
-            float cut = on ? MathX.Saturate((worst - 2.5f) * 0.35f) * 0.8f : 0f; _cut += (cut - _cut) * MathX.Approach(h, cut > _cut ? 0.05f : 0.25f);
+            // A little spin digs through slush and gravel; past two and a half times the peak it only polishes. In a bend the same tyres have to steer as well,
+            // so there the aid allows no more than the slip that still leaves them side grip.
+            float mu = 0.5f * (r.Wheels[2].Mu + r.Wheels[3].Mu), bend = MathX.Saturate(1.4f * MathF.Abs(Vec3.Dot(r.Omega, r.Rot.Up) * s.Speed) / (MathF.Max(0.15f, mu) * SimConstants.Gravity)), allow = MathX.Lerp(2.5f, 0.7f, bend), cut = on ? MathX.Saturate((worst - allow) * MathX.Lerp(0.35f, 0.9f, bend)) * MathX.Lerp(0.8f, 0.95f, bend) : 0f; _cut += (cut - _cut) * MathX.Approach(h, cut > _cut ? 0.05f : 0.25f);
         }
 
         /// <summary>Compares yaw rate with what the steering asks for and the road can give; brakes one wheel to turn the difference back.</summary>
@@ -59,7 +60,7 @@ namespace PrairieStatic.Sim
             {
                 float limit = MathF.Max(0.2f, mu) * SimConstants.Gravity / v, wish = MathX.Clamp(v * r.Steer.Angle / (d.Wheelbase * (1f + v * v / 900f)), -limit, limit), error = yaw - wish; Vec3 local = r.Rot.InverseRotate(r.Vel); float beta = MathF.Atan2(local.X, v);
                 // Turning more than asked, or already crossed up: brake the outer front wheel. Turning less: brake the inner rear and ease the throttle.
-                bool more = error * yaw > 0f && MathF.Abs(error) > 0.12f + 1.2f / v, crossed = MathF.Abs(beta) > 0.22f && beta * yaw < 0f; if (more || crossed) { hit = yaw > 0f ? 0 : 1; torque = d.Wheels[0].BrakeTorque * MathX.Saturate((MathF.Abs(error) - 0.1f) * 1.6f) * 0.7f; _cut = MathF.Max(_cut, 0.6f); }
+                bool more = error * yaw > 0f && MathF.Abs(error) > 0.12f + 1.2f / v, crossed = MathF.Abs(beta) > 0.22f && beta * yaw < 0f; if (more || crossed) { hit = yaw > 0f ? 0 : 1; torque = d.Wheels[0].BrakeTorque * MathX.Saturate((MathF.Abs(error) - 0.1f) * 1.6f + (crossed ? 0.35f : 0f)) * 0.7f; _cut = MathF.Max(_cut, crossed ? 0.95f : 0.6f); }
                 else if (error * wish < 0f && MathF.Abs(error) > 0.16f + 1.5f / v && s.Controls.Throttle > 0.1f) { hit = wish > 0f ? 3 : 2; torque = d.Wheels[2].BrakeTorque * 0.4f; _cut = MathF.Max(_cut, 0.4f); }
             }
             for (int i = 0; i < 4; i++) { _yaw[i] = MathX.MoveTowards(_yaw[i], i == hit ? torque : 0f, 16000f * h); if (_yaw[i] > 50f) StabilityActive = true; }

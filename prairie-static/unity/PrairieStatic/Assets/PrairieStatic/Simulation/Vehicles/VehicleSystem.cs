@@ -10,6 +10,8 @@ namespace PrairieStatic.Sim
     public sealed partial class VehicleSystem : IVehicles
     {
         readonly List<Rig> _rigs = new List<Rig>(); readonly List<VehicleState> _all = new List<VehicleState>(); SimContext _ctx; int _nextId = 1, _nextProbe = 1;
+        /// <summary>Velocity of running water at (x, z), m/s. The contract has no river current, so whoever builds the world may hand it in; null means still water.</summary>
+        public Func<float, float, Vec3> WaterCurrent;
         public string Name => "Vehicles";
         public IReadOnlyList<VehicleState> All => _all;
         public VehicleState Get(int id) => RigOf(id)?.S;
@@ -47,7 +49,7 @@ namespace PrairieStatic.Sim
             for (int i = 0; i < 4; i++) { Vec3 q = p + yaw.Rotate(new Vec3(d.Wheels[i].HubLocal.X, 0f, d.Wheels[i].HubLocal.Z)); hs[i] = GroundHeight(q.X, p.Y, q.Z); }
             float track = d.Wheels[1].HubLocal.X - d.Wheels[0].HubLocal.X, length = d.Wheels[0].HubLocal.Z - d.Wheels[2].HubLocal.Z, mid = d.Wheels[0].HubLocal.Z + d.Wheels[2].HubLocal.Z;
             Vec3 forward = yaw.Rotate(new Vec3(0f, 0.5f * (hs[0] + hs[1] - hs[2] - hs[3]), length)), right = yaw.Rotate(new Vec3(track, 0.5f * (hs[1] + hs[3] - hs[0] - hs[2]), 0f)); float y = 0.25f * (hs[0] + hs[1] + hs[2] + hs[3]) - 0.5f * mid * forward.Y / length;
-            r.Teleport(new Pose3(new Vec3(p.X, y, p.Z), Quat.LookRotation(forward, Vec3.Cross(forward, right))), Vec3.Zero); r.Power.Rest(r.S); r.Steer.Rest(); r.Brakes.Rest();
+            r.Teleport(new Pose3(new Vec3(p.X, y, p.Z), Quat.LookRotation(forward, Vec3.Cross(forward, right))), Vec3.Zero); r.Power.Rest(r.S); r.Steer.Rest(); r.Brakes.Rest(); r.Hull.Rest(); r.Water.Rest();
             for (int i = 0; i < 4; i++) r.Wheels[i].Rest(ref r.S.Wheels[i], r.Wheels[i].RestCompression);
             // Let the springs find their loads while the truck is held in place, so it does not bob when the player first sees it.
             Quat hold = r.Rot; const float h = SimConstants.TickDt / SimConstants.VehicleSubsteps; float x0 = r.Com.X, z0 = r.Com.Z;
@@ -60,7 +62,7 @@ namespace PrairieStatic.Sim
             for (int i = 0; i < _rigs.Count; i++)
             {
                 Rig r = _rigs[i]; r.S.PreviousBody = r.S.Body; r.TickForce = r.TickTorque = Vec3.Zero; ShareWater(r);
-                r.Cabin.Tick(r, _ctx, time, dt); VehicleAero.Apply(r, _ctx, time); r.Deploy.Tick(r, _ctx, time, dt);
+                r.Cabin.Tick(r, _ctx, time, dt); VehicleAero.Apply(r, _ctx, time); r.Water.Tick(r, _ctx, WaterCurrent, dt); r.Deploy.Tick(r, _ctx, time, dt);
                 float h = dt / SimConstants.VehicleSubsteps; for (int k = 0; k < SimConstants.VehicleSubsteps; k++) Substep(r, time + k * h, h);
                 r.Damage.Tick(r, _ctx, time, dt); r.Publish(); r.Watch.Tick(r, _ctx, dt);
             }

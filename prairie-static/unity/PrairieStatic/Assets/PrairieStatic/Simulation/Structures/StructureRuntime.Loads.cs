@@ -149,15 +149,9 @@ namespace PrairieStatic.Sim
             {
                 int a = M.A[j], b = M.B[j]; if (_acting[j] == 0 && _contact[j] != 2 || !M.Structural[a]) continue; Vec3 move = w.Move[a] + Vec3.Cross(w.Turn[a], M.P[j] - M.Center[a]), turn = w.Turn[a];
                 if (b >= 0 && !M.Ground[b]) { move -= w.Move[b] + Vec3.Cross(w.Turn[b], M.P[j] - M.Center[b]); turn -= w.Turn[b]; }
-                Springs(j, _acting[j] != 1, move, turn, out w.Force[j], out w.Moment[j]);
+                M.Springs(j, _acting[j] != 1, move, turn, out w.Force[j], out w.Moment[j]);
             }
         }
-        void Springs(int j, bool resting, Vec3 move, Vec3 turn, out Vec3 force, out Vec3 moment)
-        {
-            Vec3 n = M.Axis[j], u = M.Along[j], v = M.Weak[j]; float shear = resting ? 0.4f : 1f, bend = resting ? 0.5f : 1f;
-            force = n * (M.Kn[j] * Vec3.Dot(move, n)) + u * (M.Ks[j] * shear * Vec3.Dot(move, u)) + v * (M.Kw[j] * shear * Vec3.Dot(move, v)); moment = n * (M.Kt[j] * shear * Vec3.Dot(turn, n)) + u * (M.Kb[j] * bend * Vec3.Dot(turn, u)) + v * (M.Kb[j] * bend * Vec3.Dot(turn, v));
-        }
-
         /// <summary>A part that only hangs on others: one joint takes everything; several share it by stiffness and position, like a nail group.</summary>
         void LeafJoints(int i, StructureWorkspace w)
         {
@@ -167,7 +161,7 @@ namespace PrairieStatic.Sim
             double[] inv = _leafInverse[i] ?? M.LeafInverse(i); Vec3 ul = Times(inv, 0, fl, tl), al = Times(inv, 18, fl, tl), uf = Times(inv, 0, ff, tf), af = Times(inv, 18, ff, tf);
             for (int k = M.HangStart[i]; k < M.HangStart[i + 1]; k++)
             {
-                int j = M.Hangs[k]; if (_acting[j] != 1) continue; Vec3 r = M.P[j] - M.Center[i]; Springs(j, false, ul + Vec3.Cross(al, r), al, out Vec3 f1, out Vec3 m1); Springs(j, false, uf + Vec3.Cross(af, r), af, out Vec3 f2, out Vec3 m2); Hand(j, f1, m1, f2, m2, w);
+                int j = M.Hangs[k]; if (_acting[j] != 1) continue; Vec3 r = M.P[j] - M.Center[i]; M.Springs(j, false, ul + Vec3.Cross(al, r), al, out Vec3 f1, out Vec3 m1); M.Springs(j, false, uf + Vec3.Cross(af, r), af, out Vec3 f2, out Vec3 m2); Hand(j, f1, m1, f2, m2, w);
             }
         }
         static Vec3 Times(double[] m, int o, Vec3 f, Vec3 t) => new Vec3((float)(m[o] * f.X + m[o + 1] * f.Y + m[o + 2] * f.Z + m[o + 3] * t.X + m[o + 4] * t.Y + m[o + 5] * t.Z), (float)(m[o + 6] * f.X + m[o + 7] * f.Y + m[o + 8] * f.Z + m[o + 9] * t.X + m[o + 10] * t.Y + m[o + 11] * t.Z), (float)(m[o + 12] * f.X + m[o + 13] * f.Y + m[o + 14] * f.Z + m[o + 15] * t.X + m[o + 16] * t.Y + m[o + 17] * t.Z));

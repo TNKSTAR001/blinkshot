@@ -59,7 +59,7 @@ namespace PrairieStatic.Sim
             Structural = new bool[n]; Ground = new bool[n]; Center = new Vec3[n]; Normal = new Vec3[n]; Weight = new float[n]; InFront = new int[n]; CarriedLeaves = new int[n];
             for (int i = 0; i < n; i++)
             {
-                ComponentDef c = parts[i]; Center[i] = c.Local.Position; Normal[i] = c.Local.Rotation.Forward; Ground[i] = c.Kind == ComponentKind.Foundation; Structural[i] = Ground[i] || IsFrame(c.Kind); Weight[i] = c.Mass * SimConstants.Gravity; InFront[i] = -1; HasRoof |= c.Kind == ComponentKind.RoofDeck || c.Kind == ComponentKind.MetalRoofPanel;
+                ComponentDef c = parts[i]; Center[i] = c.Local.Position; Normal[i] = c.Local.Rotation.Forward; Ground[i] = c.Kind == ComponentKind.Foundation || c.Kind == ComponentKind.Pier; Structural[i] = Ground[i] || IsFrame(c.Kind); Weight[i] = c.Mass * SimConstants.Gravity; InFront[i] = -1; HasRoof |= c.Kind == ComponentKind.RoofDeck || c.Kind == ComponentKind.MetalRoofPanel;
             }
             for (int i = 0; i < n; i++) if (bp.Behind[i] >= 0 && InFront[bp.Behind[i]] < 0) InFront[bp.Behind[i]] = i;
             // anything that holds a frame part is part of the frame itself
@@ -109,7 +109,7 @@ namespace PrairieStatic.Sim
             switch (k)
             {
                 case ComponentKind.SillPlate: case ComponentKind.FloorDeck: case ComponentKind.FloorJoists: case ComponentKind.WallFrame: case ComponentKind.Truss: case ComponentKind.Chimney: case ComponentKind.PorchPost: case ComponentKind.PorchRoof: case ComponentKind.Post: case ComponentKind.Girt:
-                case ComponentKind.Purlin: case ComponentKind.SiloShell: case ComponentKind.HeadHouse: case ComponentKind.ConveyorLeg: case ComponentKind.BridgeTrussMember: case ComponentKind.BridgeDeckPanel: case ComponentKind.Pier: case ComponentKind.Mast: case ComponentKind.InteriorWall: case ComponentKind.Brace: case ComponentKind.Beam: case ComponentKind.Tank: return true;
+                case ComponentKind.Purlin: case ComponentKind.SiloShell: case ComponentKind.HeadHouse: case ComponentKind.ConveyorLeg: case ComponentKind.BridgeTrussMember: case ComponentKind.BridgeDeckPanel: case ComponentKind.Mast: case ComponentKind.InteriorWall: case ComponentKind.Brace: case ComponentKind.Beam: case ComponentKind.Tank: return true;
                 default: return false;
             }
         }
@@ -164,6 +164,13 @@ namespace PrairieStatic.Sim
                 }
             }
             return (nodes, index, weight);
+        }
+
+        /// <summary>Force and moment a joint hands from A to B for a relative movement and turn at the joint.</summary>
+        public void Springs(int j, bool resting, Vec3 move, Vec3 turn, out Vec3 force, out Vec3 moment)
+        {
+            Vec3 n = Axis[j], u = Along[j], v = Weak[j]; float shear = resting ? 0.4f : 1f, bend = resting ? 0.5f : 1f;
+            force = n * (Kn[j] * Vec3.Dot(move, n)) + u * (Ks[j] * shear * Vec3.Dot(move, u)) + v * (Kw[j] * shear * Vec3.Dot(move, v)); moment = n * (Kt[j] * shear * Vec3.Dot(turn, n)) + u * (Kb[j] * bend * Vec3.Dot(turn, u)) + v * (Kb[j] * bend * Vec3.Dot(turn, v));
         }
 
         /// <summary>Stiffness of a joint in structure axes about its own position. A resting contact keeps its bearing but slides more easily and resists tipping only over the width it sits on.</summary>

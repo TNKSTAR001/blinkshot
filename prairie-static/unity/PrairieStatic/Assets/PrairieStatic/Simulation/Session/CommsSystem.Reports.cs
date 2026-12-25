@@ -154,7 +154,7 @@ namespace PrairieStatic.Sim
         /// <summary>Keeps one entry per place and kind, so a collapsing barn does not push everything else out.</summary>
         void Remember(ReportKind kind, in SimEvent e, EntityRef what)
         {
-            Vec2 at = e.Position.XZ; if (!at.IsFinite) return; for (int i = 0; i < _sightCount; i++) if (_sights[i].Kind == kind && (_sights[i].What.Equals(what) || Vec2.Distance(_sights[i].At, at) < 45f)) return;
+            Vec2 at = e.Position.XZ; if (!CommandGuard.IsFinite(at)) return; for (int i = 0; i < _sightCount; i++) if (_sights[i].Kind == kind && (_sights[i].What.Equals(what) || Vec2.Distance(_sights[i].At, at) < 45f)) return;
             var s = new Sight { At = at, Time = e.Time, Kind = kind, Event = e.Id, What = what }; if (_sightCount < _sights.Length) { _sights[_sightCount++] = s; return; } for (int i = 1; i < _sights.Length; i++) _sights[i - 1] = _sights[i]; _sights[_sights.Length - 1] = s;
         }
         int Latest(SimEventType type, EntityRef subject) { IEventLog log = _ctx.Events; for (int i = log.Count - 1; i >= 0; i--) { SimEvent e = log[i]; if (e.Type == type && e.Subject.Kind == subject.Kind && e.Subject.Id == subject.Id) return e.Id; } return 0; }

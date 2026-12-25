@@ -17,7 +17,7 @@ namespace PrairieStatic.Sim
 
         // Private state of each part. Every class saves and loads itself.
         public readonly WheelRig[] Wheels; public readonly Powertrain Power = new Powertrain(); public readonly HullContacts Hull = new HullContacts();
-        public readonly Steering Steer = new Steering(); public readonly Brakes Brakes = new Brakes(); public readonly RigWatch Watch = new RigWatch();
+        public readonly Steering Steer = new Steering(); public readonly Brakes Brakes = new Brakes(); public readonly RigWatch Watch = new RigWatch(); public readonly Wading Water = new Wading();
         public readonly Cabin Cabin = new Cabin(); public readonly VehicleDamage Damage = new VehicleDamage(); public readonly Deployment Deploy = new Deployment();
 
         // What one half tells the other.

@@ -66,7 +66,7 @@ namespace PrairieStatic.Sim
             }
             if (_nearCount > 0 || _others)
             {
-                Box(d, out Vec3 center, out Vec3 half); var pose = new Pose3(r.ToWorld(center), r.Rot); Vec3 v = r.PointVelocity(pose.Position); float strong = 0.62f - center.Y;
+                Box(d, out Vec3 center, out Vec3 half); var pose = new Pose3(r.ToWorld(center), r.Rot); Vec3 v = r.PointVelocity(pose.Position); float strong = 1.55f * d.Wheels[0].Radius - center.Y;
                 for (int i = 0; i < _nearCount; i++) { if (!ctx.Collision.TryGet(_near[i], out ColliderDef c)) continue; int m = Find(_near[i]); int count = HullShapes.Overlap(pose, half, c, v, strong, _touch, 0); if (count == 0) continue; if (m >= 0 && _memory[m].Broken) { _memory[m].Age = MathF.Min(_memory[m].Age, 0.3f); continue; } Meet(r, ctx, count, _near[i], c, null, size, h); }
                 if (_others) foreach (Rig o in ((VehicleSystem)ctx.Vehicles).Rigs) { if (o == r) continue; o.Hull.Box(o.Def, out Vec3 oc, out Vec3 oh); var c = new ColliderDef { Owner = new EntityRef(EntityKind.Vehicle, o.S.Id), Shape = ColliderShape.Box, Pose = new Pose3(o.ToWorld(oc), o.Rot), HalfExtents = oh, Flags = ColliderFlags.Solid }; int count = HullShapes.Overlap(pose, half, c, v - o.PointVelocity(pose.Position), strong, _touch, 0); if (count > 0) Meet(r, ctx, count, VehicleKey - o.S.Id, c, o, size, h); }
             }

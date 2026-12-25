@@ -22,6 +22,7 @@ namespace PrairieStatic.Sim
             if (c.Report.Kind == ReportKind.None) c.Report = default; // a report of nothing is not a report; dropping it keeps the tape short
             return c;
         }
+        internal static bool IsFinite(Vec2 v) => Vec3.FromXZ(v, 0f).IsFinite;
         static float Finite(float v, float otherwise) => float.IsNaN(v) || float.IsInfinity(v) ? otherwise : v;
         static float Signed(float v) => MathX.Clamp(Finite(v, 0f), -1f, 1f);
         static float Range(float v, float lo, float hi) => MathX.Clamp(Finite(v, lo > 0f ? lo : 0f), lo, hi);

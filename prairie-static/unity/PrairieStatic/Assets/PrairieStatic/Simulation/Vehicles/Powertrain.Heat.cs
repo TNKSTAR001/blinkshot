@@ -6,6 +6,12 @@ namespace PrairieStatic.Sim
     {
         bool _overheated;
 
+        /// <summary>Water instead of air: the engine stops at once. Returns the event that says so.</summary>
+        public int Drown(Rig r, SimContext ctx)
+        {
+            VehicleState s = r.S; s.EngineRunning = false; _crank = _governor = 0f; _engine = 0f; return ctx.Events == null ? 0 : ctx.Events.Add(new SimEvent { Type = SimEventType.EngineStopped, Subject = new EntityRef(EntityKind.Vehicle, s.Id, (int)VehiclePart.Engine), Cause = CauseKind.Water, CauseId = r.CauseEvent, Position = s.Body.Position, Value0 = s.CoolantTemp, Note = "water in the engine" });
+        }
+
         /// <summary>Starting and stopping, fuel burnt, and the heat balance that turns a holed radiator into a dead engine some minutes later.</summary>
         void Run(Rig r, SimContext ctx, float h, float friction)
         {
@@ -15,7 +21,7 @@ namespace PrairieStatic.Sim
                 string why = !s.Controls.Ignition ? null : !fuel ? "out of fuel" : broken >= 0.98f ? "engine failed" : rpm < 0.42f * d.IdleRpm ? "stalled" : "";
                 if (why != "") { s.EngineRunning = false; _crank = 0f; _governor = 0f; if (why != null) ctx.Events?.Add(new SimEvent { Type = SimEventType.EngineStopped, Subject = new EntityRef(EntityKind.Vehicle, s.Id, (int)VehiclePart.Engine), Cause = _overheated ? CauseKind.LossOfSupport : CauseKind.None, CauseId = s.LastDamageEvent, Position = s.Body.Position, Value0 = s.CoolantTemp, Note = _overheated ? "overheated" : why }); }
             }
-            else if (s.Controls.Ignition && fuel && broken < 0.98f && battery) { _crank += h; if (_crank > 0.85f && rpm > 120f) { s.EngineRunning = true; _crank = 0f; _governor = 60f; _engine = MathF.Max(_engine, 0.9f * d.IdleRpm / Rpm); } else if (_crank > 6f) _crank = 0f; }
+            else if (s.Controls.Ignition && fuel && broken < 0.98f && battery && !r.Water.Intake) { _crank += h; if (_crank > 0.85f && rpm > 120f) { s.EngineRunning = true; _crank = 0f; _governor = 60f; _engine = MathF.Max(_engine, 0.9f * d.IdleRpm / Rpm); } else if (_crank > 6f) _crank = 0f; }
             else _crank = 0f;
 
             float power = s.EngineRunning ? MathF.Max(0f, s.EngineTorque) * _engine * 0.001f : 0f;

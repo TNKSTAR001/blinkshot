@@ -20,17 +20,14 @@ namespace PrairieStatic.Sim
             int attic = b.Room("Attic", new Vec3(garage, plate, -hz), new Vec3(hx, 4.4f, hz), 0.02f, 95f, attic: true);
             int RoomAt(float x) => x < garage ? g : x < hall ? living : beds;
 
-            int ground = b.Box("Slab", ComponentKind.Foundation, MaterialKind.Concrete, new Vec3(-hx, -0.45f, -hz), new Vec3(hx, slab, hz), 53000f, "slab");
-            int ledge = b.Box("{F} brick ledge", ComponentKind.Foundation, MaterialKind.Concrete, new Vec3(-hx - 0.023f, -0.45f, hz), new Vec3(hx + 0.023f, 0.05f, hz + 0.115f), 2600f, "slab");
-            int stoop = b.Box("{F} step", ComponentKind.Foundation, MaterialKind.Concrete, new Vec3(-2.75f, -0.1f, hz + 0.115f), new Vec3(-1.05f, 0.11f, hz + 1.25f), 900f, "slab");
-            foreach (int f in new[] { ground, ledge, stoop }) b.Join(f, -1, new JointSpec(ConnectionKind.Gravity, 4000f, 4000f), Vec3.Zero, Vec3.Up);
+            int ground = b.Footing("Slab", new Vec3(-hx, -0.45f, -hz), new Vec3(hx, slab, hz)), ledge = b.Footing("{F} brick ledge", new Vec3(-hx - 0.023f, -0.45f, hz), new Vec3(hx + 0.023f, 0.05f, hz + 0.115f)); b.Footing("{F} step", new Vec3(-2.75f, -0.1f, hz + 0.115f), new Vec3(-1.05f, 0.11f, hz + 1.25f));
 
             // ---- walls. U runs to the right for someone inside looking out: front u = x, back u = -x, right u = -z, left u = z.
             WallOpening Window(string name, float u, float w, float sillY, float h, string style = "window-double-hung") => new WallOpening { Name = name, U = u, Width = w, Sill = slab + sillY, Height = h, Style = style, Strength = 1.05f, Breach = 85f, Hail = 52f };
             WallOpening Door(string name, float u) => new WallOpening { Name = name, U = u, Width = 0.96f, Sill = slab, Height = 2.08f, Kind = ComponentKind.Door, Material = MaterialKind.StructuralSteel, Style = "door-panel lites=0", Strength = 2.3f, Fixing = ConnectionKind.HingeLatch, SwingsIn = true, Thickness = 0.1f, AreaMass = 17f, Leak = 0.0022f };
             WallSpec Side(string face, Vec3 n, float plane, float half) => new WallSpec
             {
-                Name = face + " wall", SheathName = face + " sheathing", CladName = face + " siding", Normal = n, Plane = plane, U0 = -half, U1 = half, Y0 = y0, Y1 = plate, SheathY0 = slab - 0.02f, SheathY1 = plate, CladY0 = slab - 0.03f, CladY1 = plate, LeakPerArea = 0.00008f, CladStrength = 0.8f
+                Name = face + " wall", SheathName = face + " sheathing", CladName = face + " siding", Normal = n, Plane = plane, U0 = -half, U1 = half, Y0 = y0, Y1 = plate, SheathY0 = slab - 0.02f, SheathY1 = plate, CladY0 = slab - 0.03f, CladY1 = plate, LeakPerArea = 0.00008f, CladStrength = 0.58f
             };
             const float depth = ArchetypeBuilder.Depth2x4 + ArchetypeBuilder.Drywall, osb = 0.011f, vinyl = 0.012f;
 
@@ -55,7 +52,7 @@ namespace PrairieStatic.Sim
                 Length = L, Depth = D, PlateY = plate, Pitch = 5f / 12f, EaveOverhang = 4.88f / MathF.Sqrt(1f + 25f / 144f) - hz, RakeOverhang = 0.61f, Rows = 4, TrussStyle = "truss-fink", EndTrussStyle = "truss-gable", Room = x => x < garage ? g : attic, RidgeLeak = 0.09f,
                 Bearing = (x, side) => side > 0 ? wf.FrameAt(x, plate) : wb.FrameAt(-x, plate), HeelJoint = new JointSpec(ConnectionKind.HurricaneClip, 6f, 3.4f), CoverStyle = "shingles-architectural", CoverStrength = 0.62f, CoverVariability = 0.17f, DeckLine = new JointSpec(ConnectionKind.CommonNail, 1.35f, 2.4f, 0.35f)
             };
-            GableRoofResult top = b.GableRoof(roof); b.Eaves(roof, top, front.OuterFace, back.OuterFace, 3, true, true, 0.42f, 1.1f);
+            GableRoofResult top = b.GableRoof(roof); b.Eaves(roof, top, front.OuterFace, back.OuterFace, 3, true, true, 0.42f, 0.85f);
             var gable = new[] { new ArchetypeBuilder.GableLayer { Name = "gable sheathing", Kind = ComponentKind.Gable, Material = MaterialKind.Osb, Style = "osb", Inner = 0f, Thickness = osb, AreaMass = 7f, Strength = 3.4f, Fixing = ConnectionKind.CommonNail }, new ArchetypeBuilder.GableLayer { Name = "gable siding", Kind = ComponentKind.Siding, Material = MaterialKind.VinylSiding, Style = "lap-siding exposure=0.1", Inner = osb, Thickness = vinyl, AreaMass = 2.6f, Strength = 1.6f, Fixing = ConnectionKind.CommonNail, SideReach = osb } };
             var endNails = new JointSpec(ConnectionKind.CommonNail, 4.5f, 9f, 0.25f);
             for (int end = 1; end >= -1; end -= 2)

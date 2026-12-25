@@ -17,7 +17,7 @@ namespace PrairieStatic.Sim
         public Func<SimContext, ICollisionWorld> Collision;
         public Func<IWeather> Weather; public Func<IVortices> Vortices; public Func<IGround> Ground; public Func<ICrops> Crops; public Func<IVehicles> Vehicles; public Func<IPlayer> Player; public Func<IStructures> Structures; public Func<IDebris> Debris;
         public Func<IPower> Power; public Func<ILightning> Lightning; public Func<IFire> Fire; public Func<IRadar> Radar; public Func<IInstruments> Instruments; public Func<IPhotos> Photos; public Func<IRoads> Roads;
-        public Func<IComms> Comms = () => new CommsSystem(); public Func<IResidents> Residents = () => new ResidentSystem(); public Func<IMission> Mission = () => new MissionSystem(); public Func<IRecorder> Recorder = () => new RecorderSystem();
+        public Func<IComms> Comms = () => new CommsSystem(); public Func<IResidents> Residents = () => new ResidentSystem(); public Func<IMission> Mission; public Func<IRecorder> Recorder = () => new RecorderSystem();
 
         /// <summary>The registry of the product.</summary>
         public static SystemRegistry Standard() { var r = new SystemRegistry(); RegisterModules(r); return r; }

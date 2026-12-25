@@ -164,7 +164,7 @@ namespace PrairieStatic.Sim
                 if (c.MinSupports > c.SupportedBy.Length) c.MinSupports = Math.Max(1, c.SupportedBy.Length);
                 if (c.BreachEnergy <= 0f) c.BreachEnergy = DefaultBreach(c); if (c.HailResistance <= 0f) c.HailResistance = DefaultHail(c); if (c.FuelLoad <= 0f) c.FuelLoad = c.Mass * FuelPerKg(c.Material);
                 c.Sheltered = Hidden(i);
-                Vec3 h = c.HalfExtents; for (int k = 0; k < 8; k++) if (c.Kind != ComponentKind.Foundation) bounds.Encapsulate(c.Local.TransformPoint(new Vec3((k & 1) == 0 ? -h.X : h.X, (k & 2) == 0 ? -h.Y : h.Y, (k & 4) == 0 ? -h.Z : h.Z)));
+                Vec3 h = c.HalfExtents; for (int k = 0; k < 8; k++) if (c.Kind != ComponentKind.Foundation && c.Kind != ComponentKind.Pier) bounds.Encapsulate(c.Local.TransformPoint(new Vec3((k & 1) == 0 ? -h.X : h.X, (k & 2) == 0 ? -h.Y : h.Y, (k & 4) == 0 ? -h.Z : h.Z)));
             }
             var a = new StructureArchetype
             {
@@ -181,7 +181,7 @@ namespace PrairieStatic.Sim
             for (int k = 0; k < _behind.Count; k++) if (_behind[k] == i) return true;
             switch (_parts[i].Kind)
             {
-                case ComponentKind.InteriorWall: case ComponentKind.Ceiling: case ComponentKind.Furnishing: case ComponentKind.FloorDeck: case ComponentKind.FloorJoists: case ComponentKind.Stairs: case ComponentKind.Truss: case ComponentKind.Purlin: case ComponentKind.Girt: case ComponentKind.WallFrame: return true;
+                case ComponentKind.InteriorWall: case ComponentKind.Ceiling: case ComponentKind.Furnishing: case ComponentKind.FloorDeck: case ComponentKind.FloorJoists: case ComponentKind.Stairs: case ComponentKind.Truss: case ComponentKind.Purlin: case ComponentKind.Girt: case ComponentKind.WallFrame: case ComponentKind.Post: return true;
                 default: return false;
             }
         }

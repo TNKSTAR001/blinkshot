@@ -72,7 +72,7 @@ namespace PrairieStatic.Sim
         }
         void Place(Vec2 at, Vec2 motion, double when)
         {
-            if (!at.IsFinite) return; if (!motion.IsFinite || motion.Length < 2f || motion.Length > 45f) { motion = Motion; if (motion.Length < 2f) motion = _ctx.Weather?.Sounding?.StormMotionRight ?? Vec2.Zero; }
+            if (!CommandGuard.IsFinite(at)) return; if (!CommandGuard.IsFinite(motion) || motion.Length < 2f || motion.Length > 45f) { motion = Motion; if (motion.Length < 2f) motion = _ctx.Weather?.Sounding?.StormMotionRight ?? Vec2.Zero; }
             At = at; Motion = motion; SeenAt = when;
         }
         /// <summary>The radar module's own note of a couplet, kept so that a warning can point at what caused it.</summary>

@@ -42,7 +42,7 @@ namespace PrairieStatic.Sim
                 case ConnectionKind.PostEmbed: return new JointTraits(0.010f, 0.010f, 0.45f, 8f, 0.20f, 10f);
                 case ConnectionKind.Strap: return new JointTraits(0.003f, 0.005f, 0.05f, 10f, 0.18f, 10f);
                 case ConnectionKind.Pin: return new JointTraits(0.001f, 0.001f, 0.02f, 2f, 0.10f, 16f);
-                case ConnectionKind.Cable: return new JointTraits(0.030f, 0.300f, 0.02f, 0.05f, 0.10f, 14f);
+                case ConnectionKind.Cable: return new JointTraits(0.030f, 0.300f, 0.02f, 1f, 0.10f, 14f);
                 default: return new JointTraits(0.003f, 0.005f, 0.10f, 5f, 0.2f, 8f);
             }
         }
