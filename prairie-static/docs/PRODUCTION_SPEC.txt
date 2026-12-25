@@ -1,0 +1,169 @@
+PRAIRIE STATIC
+Master development prompt for Claude  |  Premium Android storm-chasing simulator
+
+YOUR ASSIGNMENT
+
+Act as the game's creative director, senior Unity engineer, technical artist, meteorology simulation designer and Android performance lead. Build a playable first-person and third-person 3D storm-chasing game. Use this brief as the full production target. Start implementing the first playable chase in this session. Carry unfinished requirements forward in a project checklist.
+
+Aim for AAA quality in the moments the player actually experiences. The windshield at dusk, the weight of the truck on wet gravel, the silhouette of a tornado ten miles away and the sound of a roof joint giving way matter more than the number of cars in the garage. Use realistic human anatomy, vehicles, materials, buildings and weather at a consistent real-world scale.
+
+Use the breadth of storm-chasing activities in Twisted and the sense of motion and scale associated with Severity as creative references. Invent the geography, vehicles, characters, branding, interface, artwork, code, audio and progression. Give this game its own identity.
+
+THE MOMENT TO BUILD TOWARD
+
+At 6:42 p.m. the player pulls off the blacktop near a grain elevator. The sky under the cloud base is amber. A low band of cloud feeds into a rotating lowering. The field across the road goes dark in strips as gusts bend the wheat. Dust starts turning under a gap in the funnel. A probe left at a crossroads registers a pressure fall. The radio still carries the previous warning.
+
+For a few seconds the rain parts. Two small vortices sweep around the base, tearing separate paths through the crop. The player can stay for the shot, switch to the probe camera, or take the last open bridge to relay a report. A roof panel cuts a power line, the elevator lights go out and the feed from the town camera freezes. The player hears the crash after seeing the flash. On replay, every consequence should have a traceable cause. Make this possible through simulation and player choice, with no forced camera cut.
+
+01   OWNERSHIP AND MODES
+
+Sell the complete game once, upfront. Every role, district, weather type, vehicle family, instrument, cosmetic, private session and accessibility option comes with that purchase. Exclude in-app billing, ads, paid currency, paid boosts, passes, subscriptions, loot boxes, purchase reminders and timed paywalls.
+
+• Career. Start with a reliable used vehicle, a roof weather station, camera, radio and two probes. Earn in-world credits and reputation through useful observations, rescue, repairs, delivery and forecasting. Give every item a gameplay path and show the player how to earn it. Provide a loaner and emergency recovery so a wreck cannot end a save.
+• Free Chase. Make the whole garage and all tools available immediately. Let players choose a start town, season, hour, storm profile, seed and vehicle. Include instant action, quiet forecast days, scenario sharing by seed, optional infinite fuel, doubled earnings in custom careers and toggles for damage, traffic and collisions. Keep assisted records separate from standard records.
+• Field School. Teach driving, radar, cloud identification, reporting, probe deployment and damage surveys through short playable assignments. Support guided and expert interfaces. Keep all alerts fictional and confined to the game.
+• Support fully offline single-player, plus public and private multiplayer. A network outage must never lock the player out of solo content.
+
+02   LANDSCAPE AND CHASE LOOP
+
+Create a fictional Great Plains region with its own history and landmarks. A river splits the open wheat country in the west from wooded ridges in the east. Give the central rail town a water tower visible from either bank. Include farms, trailer parks, subdivisions, downtown blocks, shops, emergency stations, a hospital, shelters, an airfield, industrial yards, substations, a reservoir and a broadcast tower. Design distinct road grids, interstates, ramps, gravel switchbacks, low crossings and dead ends. A fast paved road can take you away from the view. A shortcut through clay can become impassable.
+
+Choose a character and home base, study the morning outlook, load gear, choose a target, drive, deploy, observe, report, recover equipment, assist the community and review the day. Allow a player to earn a good living without ever driving into a tornado. Support several storms at once, storm-free days, overnight events and multi-day outbreaks. Let solo players advance quiet time to the next meaningful development.
+
+Give players garages and homes they can buy, sell, lock, visit and designate as spawn points. Include accessible interiors, basements and working doors. Offer safe alternative spawns if a town is under immediate threat. Persist outages, damaged homes and blocked roads until crews repair them. Include rotating seasonal scenarios such as winter ice, spring drylines and summer night storms. Keep them replayable year-round.
+
+03   ONE WEATHER SIMULATION
+
+Maintain one authoritative, seeded weather state. Expose a query such as SampleAtmosphere(worldPosition, heightAboveGround, simulationTime) returning a 3D wind vector, pressure, temperature, moisture, precipitation, hail and turbulence. Use it for the sky, instruments, smoke, fire, dust, crops, power lines, water, debris, vehicles, characters and buildings. Keep measurement delay and sensor error separate from the underlying state.
+
+Generate forecast soundings and a readable thermodynamics panel. Use instability, inhibition, moisture, lift, shear, storm-relative helicity, cloud-base height and boundaries to shape probabilities. Show CAPE, CIN, dew point, LCL, hodographs, storm motion and composite risk guidance with short explanations. Let promising setups fail and modest ones surprise the player. Simulate low-precipitation, classic and high-precipitation supercells, splitting and merging cells, squall lines, gust fronts, downbursts, hail, flash flooding, fog, lightning and clearing skies.
+
+Show towers growing, anvils shearing downstream, overshooting tops, inflow bands, flanking lines, scud, rotating wall clouds, tail clouds, clear slots, rear-flank downdrafts and wrapping rain curtains. Link their evolution to the parent storm. A player should sometimes see rotation tighten and then collapse without producing a tornado.
+
+04   TORNADO MOTION IS THE SIGNATURE FEATURE
+
+Separate the evolving circulation, the condensation the player can see and the debris lofted from the surface. A funnel can hang above an undisturbed field. Ground circulation can kick up dust while a visible gap remains below the cloud. Condensation can disappear in dry air while damaging wind continues. A broad wedge can be weaker than a narrow drill bit.
+
+Build a curved centerline with independently evolving points from ground to cloud base. Give the low-level center inertia, drift and local deviations within its parent circulation. Let the upper section respond differently to winds aloft. Use continuous, time-correlated variation for lean, bend, acceleration, narrowing and changes of direction. Let the foot hesitate, surge forward or arc around an occluding circulation. Preserve position and velocity across transitions. Eliminate random frame jitter, snapping to waypoints, repeated motion loops and paths aimed at the player.
+
+Start with a tuned, modified Rankine-style radial profile. Give it a finite core, a changing radius of maximum wind and smooth falloff. Combine tangential flow, radial inflow, vertical motion, local downdrafts, environmental wind, terrain exposure and turbulence. Account for translation asymmetry once. Avoid double counting the background flow. Vary peak wind, damage width, visible width and forward speed independently within plausible limits. Use bounded forces at the axis. This is a real-time approximation for play.
+
+Advect wisps and bands around and along the moving flow. Make the inner texture turn faster than broad outer curtains where the velocity profile supports it. Show subtle changes in translucency, shadow, backlighting, debris loading and moisture. Let sunlight briefly expose structure inside the funnel. Blend rope, cone, stovepipe, elephant-trunk, wedge and irregular shapes through continuous changes. Support partial condensation, rain-wrapped phases, rapid intensification, rope-out, dissipation and a new circulation forming while the old one fades.
+
+Give each phenomenon a distinct implementation. Save a reproducible test seed for each, with its own start point, time and replay bookmark.
+
+• Multiple-vortex tornado. Form short-lived suction vortices within the parent circulation. Vary their radii, spacing, translation and lifetimes. Let some merge, vanish or remain visible only as dust. They create local wind peaks, intermittent damage streaks and curved scars within a broader swath. Avoid evenly spaced funnels rotating in formation.
+• Satellite tornado. Develop a separate near-ground circulation outside the main core, with its own track, strength, condensation, debris cloud, lifetime and survey record. It may arc around the larger tornado, approach it or dissipate independently. A player watching the main funnel can miss the second damage path.
+• Horizontal funnels. Occasionally form thin, rolling vortex tubes in strong shear close to the surface or near rear-flank outflow. Let them trail, curl around the outer circulation, stretch upward, break into translucent sections and evaporate. Rotate wisps around each tube's local axis. Only the portion of the wind field reaching an object can affect it. An elevated tube alone must never carve a second ground track.
+• Cyclic and simultaneous events. Support an old rope and a fresh wall cloud on different parts of the same storm, plus unrelated tornadoes under different storms. Keep outbreak extremes rare in Career and easy to find in Free Chase.
+
+05   RADAR, FORECASTING AND FIELD EQUIPMENT
+
+Build a touch-operated weather workstation with a collapsible driving view. Support multiple fixed Doppler sites with different coverage, beam heights, resolutions and scan times. Add deployable mobile Doppler trucks with stabilizers, a rotating dish, selectable sectors and a separate operator seat. Give a well-placed mobile unit a genuine advantage in local detail. Stow the equipment before driving.
+
+• Derive base reflectivity from the simulated distribution of rain, hail and debris. Derive base velocity from motion projected along the radar beam. Add storm-relative velocity, correlation coefficient, simulated satellite imagery, lightning density, surface observations and rainfall totals. A debris signature needs lofted material and suitable sampling. Keep velocity couplets, hail estimates and rotation markers uncertain.
+• Include loop playback, timestamps and scan age, range rings, selectable tilt, color tables, legends, a value picker, distance and bearing, route planning, projected motion with uncertainty, and past tornado tracks. Let users toggle roads, rivers, storm markers, shelters, spotter reports, warning polygons, radar sites, probes, teammates, closures and survey points. Update GPS independently of radar sweeps. Support pinch zoom, two-finger pan, north-up and heading-up.
+• Operate a roof-mounted mobile weather station, handheld anemometer, low-profile ground pods, instrument towers, video probes, a fictional airborne research probe, vehicle camera turrets, remote tower cameras and a battery-limited camera drone. Give gear real space in the vehicle. Show loading, carrying, placing, arming, retrieving, repairing and replacing it. Display placement limits before committing.
+• Log wind direction, peak gust, pressure minima, location and sample time. Record battery, signal range, obstruction, data loss and sensor failure. Preserve the last good reading with its timestamp. Let drone feeds break up in storms and camera housings take hail damage. Support switching between live feeds and reviewing saved observations.
+• Provide handheld photography, video, zoom, exposure, focus, aperture, stabilization, tripods, dashcams and a clean cinematic view. Score composition, visibility, rarity, scientific value and distinct moments. Repeated near-identical photos have diminishing returns. Keep photography, data science and public service equally viable.
+
+06   PEOPLE AND PROFESSIONS
+
+Build a character selection screen with a rotating full-body preview under daylight, storm light and headlamps. Offer at least eight authored adult characters at release and a custom creator. Let players change face, skin tone, body build, hair, facial hair, eyes, glasses, voice, name, outerwear, boots, gloves, hats, high-visibility gear, uniforms and accessories. Save multiple outfits and profiles. Appearance must carry into mirrors where supported, vehicle seats, equipment handling, multiplayer and replays. Give everyone the same gameplay capabilities.
+
+Use actual external character and animation libraries. Prefer MakeHuman or MPFB core meshes for human variation, Blender for retopology and fitted clothing, and compatible licensed Mixamo clips for motion. Use Unity Humanoid, Animation Rigging and AI Navigation for retargeting, hand and foot placement, obstacles and local pathfinding. Use Poly Haven materials where suitable. Verify each asset's commercial terms and source redistribution rights, including community clothing and animations. Maintain a manifest with creator, source, license, permitted use and attribution. Provide an import recipe for anything that cannot ship as editable source. Never claim an external asset was imported unless it is present.
+
+Author missing motions for entering each cab, reaching for instruments, unloading probes, bracing against a gust, shielding a face, working a hose and carrying someone to an ambulance. Match hands to handles and feet to uneven ground. Use layered posture, eye direction, breathing, wet fabric, mud, hair movement and fatigue. Build simplified distant character models on compatible rigs.
+
+Give NPC residents schedules, destinations, shelter knowledge and delayed reactions to warnings. Give other chasers their own forecast preferences and equipment. Let traffic yield, seek alternate routes and respect closures. Update navigation when debris, fire or flooding closes a street. Maintain occupancy records for streamed-out buildings. A rescued resident should stay rescued.
+
+Make these roles playable and let AI cover unfilled roles.
+
+• Independent chaser, photographer, broadcast reporter, trained spotter, probe technician, radar operator and armored-vehicle crew. Submit geotagged reports with time, hail size, wind, funnel shape, observed damage and confidence.
+• Forecast office. Operate a warning desk, inspect tower cameras, draw and revise time-limited watch and warning areas, trigger local sirens and send original in-world radio bulletins. Evaluate lead time, coverage, missed events and false alarms. Prevent repeated alert spam.
+• Survey team. Photograph and map individual damage indicators. Record construction quality, anchoring, degree of damage and alternative causes. Show assessed and pending sites. Permit updates as evidence improves.
+• Firefighter and EMS. Dispatch engines and ambulances, locate stranded NPCs, extinguish fires, assist injured residents, transport patients and record outcomes. Support non-graphic player injury, impact-driven ragdolls, teammate recovery and respawning.
+• Road and utility crews. Tow vehicles, clear fallen trees with a chainsaw, mark dangerous roads, restore power and reopen routes. Offer freight, grain and logging contracts with trailers, plus a diner order-preparation job during quiet periods.
+
+07   VEHICLES THAT FEEL DIFFERENT TO DRIVE
+
+Create original civilian sedans, wagons, pickups, SUVs, scout conversions, probe carriers, broadcast vans, mobile radar trucks, several generations of armored interceptors, semis, tow trucks, fire engines and ambulances. Design a dealership, research warehouse and repair garages with test drives, saved loadouts and side-by-side comparisons.
+
+Build detailed cabins with legible gauges, moving steering wheels, mirrors, seat positions, opening doors, tailgates, wipers, working lights, signals, hazards, horns, weather radios, locks and passenger permissions. Let passengers operate equipment while the driver moves. Include cockpit, hood, chase and turret cameras. Let cracked glass, fogging, defrost, wiper sweeps, road spray and hail affect visibility.
+
+Model suspension travel, steering geometry, weight transfer, fuel, engine wear, automatic and manual shifting, tire slip, braking distance and hydroplaning. Make dry pavement, wet pavement, gravel, mud, ice and standing water feel different. Offer assisted driving. Customize paint, trim, liveries, wheels, tire compound, ride height, shocks, engine cooling, racks, armor, glazing, sensors and probe capacity. Show how mass, drag, center of gravity, fuel use and grip change.
+
+Give interceptors animated lowering suspension, skirts, window protection and ground anchors. Check speed, slope, ground type, deployment time, damage and support at each attachment. Give every failed deployment a visible reason. A lifted skirt can admit airflow, unload a wheel and cause a pivot around a remaining anchor. No vehicle is invulnerable.
+
+08   DESTRUCTION WITH PHYSICAL CAUSES
+
+For each exposed vehicle or building part, sample local air velocity relative to that part. Start from dynamic pressure q = 0.5 × air density × relative speed². Estimate force using exposed area and calibrated directional coefficients. Apply forces at plausible points to obtain torque. Account for shielding, changing orientation, load duration, connection strength, prior damage and impact energy. Use separate models for wind, hail, water, fire and debris. Provide a developer overlay showing the dominant cause of each failure.
+
+• Vehicles. Sample corners, roof and underbody. Resolve traction, sliding, rocking, tipping, rolling, lofting, tumbling and landing from forces and suspension contact. Use local deformation, breakable glass, detachable panels, bent wheels and damage to tires, steering, radiator, engine, electrics and instruments. A puncture should pull the steering. A damaged radiator should cause overheating later. A missing door changes drag and cabin sound. Price repairs by actual component damage.
+• Buildings. Represent foundation, anchors, framing, bracing, walls, doors, windows, trusses, sheathing and roof covering as linked components. Assign materials and connection strengths by building and condition. A garage door may fail first, changing internal pressure and roof loads. Losing a truss redistributes load into its neighbors. Disconnect unsupported sections and let gravity finish the collapse. Preserve a partially intact interior. Avoid a single building health bar, a universal destruction speed or a preselected collapse animation.
+• Environment. Distinguish stripped leaves, broken limbs, uprooted trees, bent poles, snapped conductors, downed fences, crop lodging and exposed soil. Tornado debris comes from actual damaged surroundings. Separate cosmetic dust and leaves from the smaller set of objects that carry collision energy. A piece of roofing can break another window. Track the resulting damage and remove that panel from its source.
+• Survey. Estimate an in-game Enhanced Fujita rating after surveying the strongest reliable damage evidence. Allow EF0 through EF5 and EFU when evidence is inadequate. Display measured probe wind separately. Exclude damage primarily caused by fire, flood, hail, straight-line wind or a vehicle crash. Never pick an EF label first and destroy everything to match it.
+
+09   LIGHTNING, FIRE AND THE POWER GRID
+
+Generate branching cloud flashes and cloud-to-ground strikes from active storm regions. Match the illuminated clouds, strike location, reflections, thunder delay and interior sound occlusion to a single event. Give close strikes a sharp onset and distant thunder a rolling tail.
+
+At a ground strike, evaluate fuel, moisture, recent rain, shelter, material and strike energy. Allow no ignition, immediate flame or delayed smoldering. Use a sparse grid outdoors and connected rooms or building components indoors. Track remaining fuel, heat, moisture, oxygen availability, smoke and burn state. Wind tilts flame and smoke, pushes embers and changes spread. Rain cools exposed fuels while a sheltered attic can keep burning. Heat weakens loaded members. A collapsing burning roof can expose the room to heavy rain.
+
+Connect power generation, substations, feeders and buildings. A failing energized line may arc, flash, ignite nearby material and trip a circuit. Limit blackouts to affected areas. Give critical sites backup power where appropriate. Let fire crews contain spread, apply water, check hotspots and return after a rekindle. Save char, smoke staining, weakened structures, road closures and restoration progress.
+
+10   CO-OP, RECORDS AND REPLAY
+
+Add a server browser, invites, convoy membership, crew-only chat, map pings, seat permissions, shared routes, shared observations and transparent income splitting. Start with four-player convoys. Profile larger public sessions before committing to a player count. Include mute, block, report, reconnect and host moderation. Give private hosts free control over scenario, time, pause, collisions, weather and session closure. Prevent paused or edited sessions from farming career rewards.
+
+Use an authoritative host or server for hazards, vehicles, probes, damage, rescues and credit. Send time-stamped storm parameters, snapshots and destruction events. Reconstruct only cosmetic motion locally. On late join, synchronize existing damage and hazards before enabling control. Prevent duplicate rewards after reconnecting. Provide a local host option and document any optional service costs before adopting hosted infrastructure.
+
+Build a signature feature called Chase Review. Scrub a timeline that synchronizes the player's route, historical radar scans, photographs, probe traces, warnings, storm tracks, fire growth and damage. Toggle between what the player knew at the time and what the simulation recorded. Tap a damaged house to see the sequence of failures. Let players save a highlight, replay the same seed or retry a missed forecast. Record snapshots for physics events that may differ across devices.
+
+Track a personal field journal, seasonal achievements, mileage, peak measured gusts, successful deployments, forecast accuracy, rescues, photographs and career earnings. Provide manual saves, autosave, multiple profiles, versioned migrations and recovery from an interrupted save.
+
+11   AAA PRESENTATION ON A PHONE
+
+Use natural Great Plains colors, grounded exposure, convincing distance haze, layered cloud shadows, wind-driven sheets of rain, wet asphalt and physically based surfaces. Build storms with depth and parallax from every viewing angle. Keep the same silhouette across detail levels. Use moving density layers and volumetric sampling where affordable. Reject a stretched cone with a scrolling texture, a camera-facing funnel or a static painted sky.
+
+Mix spatial wind, pressure on the cab, radio chatter, rain on different roofs, gravel, engine load, stressed metal, breaking lumber and debris impacts. Let the roar evolve with distance, local flow and shelter. Closing a door should audibly change the scene. Provide separate audio sliders, captions for critical sounds, motion reduction, camera shake and flash intensity controls.
+
+Design landscape touch controls for two thumbs. Keep the sky and horizon clear. Allow steering, braking and camera look simultaneously. Use a contextual equipment panel, large touch targets, movable controls, left-handed layouts, optional tilt steering, controller support, scalable text, high-contrast radar palettes, non-color warning cues, haptics and metric or US units. Make every action accessible without a keyboard. Handle screen cutouts, ultrawide displays, backgrounding and resuming.
+
+12   ENGINE AND PERFORMANCE CONTRACT
+
+Use Unity 6 LTS, C#, Universal Render Pipeline and the Input System for a new project. Pin compatible package versions. Target native ARM64 Android with IL2CPP. Use Vulkan where tested and offer an OpenGL ES 3 fallback with compatible shaders. Produce an installable development APK and a release Android App Bundle when the required build environment and authorized signing setup are available. Keep private signing credentials outside the project.
+
+Target steady 30 FPS on a representative midrange phone and 60 FPS on a high-end phone such as a Galaxy S25. Treat these as 33.3 ms and 16.7 ms frame budgets. Measure on real hardware. Report phone, settings, peak memory, frame-time percentiles, battery use and thermal throttling during a 20-minute chase through a damaged town. Distinguish editor results from device measurements.
+
+• Use a fixed simulation clock, interpolated rendering and separate update rates for storms, vehicle physics, fire, NPC decisions and radar scans. Stream world cells and save compact state for unloaded areas. Keep a distant tornado visible beyond the detailed road streaming radius.
+• Use instancing, occlusion, mesh and animation levels of detail, compressed texture atlases, pooled effects, low-resolution cloud passes, temporal filtering and dynamic resolution. Budget transparent layers and avoid overdraw in rain. Cap active rigid bodies, using coarse damage calculations for distant structures. Preserve critical debris collisions and road hazards.
+• Scale reflections, shadows, cloud samples, particles and distant cosmetic density first. Switching graphics quality must preserve storm tracks, detection limits, visibility through rain, damage decisions and payouts. Include a stress-test scene with hail, a large vortex, traffic, fire, debris and an active radar display.
+
+13   DELIVERY ORDER
+
+Start by checking the existing project, available tools and Android build support. Preserve working code and saves. State the immediate plan briefly, then write the files. When direct project access is unavailable, supply complete files with paths, setup steps and a reproducible build procedure. If the editor is missing, still deliver the source, tests, package manifest and an editor script to assemble the demo scene. Identify unrun steps honestly.
+
+First playable build — The Bridge at Dusk
+Create a compact district with a short road loop, bridge, grain elevator, two differently constructed houses, a barn and a working pickup. Provide a choice of two characters, outfit change, walking, enter and exit, touch driving, one radar site, one probe, a camera and an evolving supercell. Make a complete 8–12 minute chase with a decision, recorded data, a payout, a saved result and a retry. Include a repeatable wind-damage demonstration and a strike that can start a fire. Use ordinary simulation systems for the demonstration. Prioritize a playable route and convincing tornado motion over expanding the map.
+
+Next builds
+A. Refine the sky, tornado life cycle and wind coupling. Add three selectable rare-vortex scenarios and the synchronized replay.
+B. Expand modular destruction, fire, grid failures, response AI and survey tools. Integrate detailed external character assets and finish customization.
+C. Add the wider region, vehicle classes, full equipment, professions, economy, homes, progression and events.
+D. Complete multiplayer, accessibility, mobile optimization, device testing and release packaging. Design simulation authority and save formats from the start so co-op can reuse the solo systems.
+
+At each milestone provide the changed files, run instructions, test results, remaining issues and next runnable task. Maintain a feature checklist with a link to the implementing file and a playable verification step for each item. Distinguish implemented, tested and planned features. Never present a mock menu, placeholder model or unverified performance target as finished work.
+
+14   ACCEPTANCE TESTS
+
+1. Replay a seeded storm at different frame rates. The storm track, probe history and key damage events agree within documented tolerances. Turning the camera away has no effect.
+2. Show three separate cases. Subvortices leave intermittent scars inside a parent swath. A satellite leaves a distinct survey track. A horizontal tube rolls into view above a field without automatically damaging it.
+3. Let a ground circulation persist through a condensation gap. Dust, probe readings and damage remain coherent. A separate elevated funnel leaves the surface undisturbed.
+4. Expose identical houses to the same gust. Change only one garage door or anchor connection. Demonstrate how the failure sequence diverges and explain it in Chase Review.
+5. Repeat a crosswind with a civilian pickup, a properly deployed interceptor and the same interceptor with one failed anchor. Show different wheel loads and motion before any vehicle becomes airborne.
+6. Repeat the same strike on dry grass, soaked grass and a sheltered roof. Show different ignition or spread outcomes. Shift the wind and verify smoke, embers and response routes change.
+7. Damage a feeder, close a bridge, save and reload. Verify affected lights, NPC rerouting, the alternate player route and restoration state. Rejoin a convoy and verify the same world without a duplicate payout.
+8. In airplane mode, create a character, drive, deploy, photograph, save, close, reopen and finish a chase. Verify all solo tools in Free Chase. Reconnect and host a private game. Confirm that neither flow opens a store prompt.
+
+Begin with The Bridge at Dusk. Keep the full brief as the production target throughout development.

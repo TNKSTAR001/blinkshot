@@ -34,3 +34,17 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# prairie static: local build output
+prairie-static/tools/**/.work/
+prairie-static/tools/**/bin/
+prairie-static/tools/**/obj/
+prairie-static/unity/PrairieStatic/Library/
+prairie-static/unity/PrairieStatic/Temp/
+prairie-static/unity/PrairieStatic/Logs/
+prairie-static/unity/PrairieStatic/UserSettings/
+prairie-static/unity/PrairieStatic/Builds/
+prairie-static/unity/PrairieStatic/*.csproj
+prairie-static/unity/PrairieStatic/*.sln
+*.keystore
+*.jks

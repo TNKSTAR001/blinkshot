@@ -1,0 +1,9 @@
+<Project>
+  <!-- Private build folders: dotnet test -p:Module=Weather -p:Work=/tmp/weather -->
+  <PropertyGroup>
+    <Work Condition="'$(Work)' == ''">$(MSBuildThisFileDirectory).work</Work>
+    <BaseIntermediateOutputPath>$(Work)/obj/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+    <BaseOutputPath>$(Work)/bin/</BaseOutputPath>
+  </PropertyGroup>
+</Project>

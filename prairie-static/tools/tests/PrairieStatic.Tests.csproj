@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the simulation's NUnit tests without Unity. Same sources, same C# language version. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Optimize Condition="'$(Optimize)' == ''">true</Optimize>
+    <DebugType>portable</DebugType>
+    <DefineConstants>$(DefineConstants);PS_STANDALONE_TESTS</DefineConstants>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TieredPGO>true</TieredPGO>
+    <Src>$(MSBuildThisFileDirectory)../../unity/PrairieStatic/Assets/PrairieStatic</Src>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Module)' == ''">
+    <Compile Include="$(Src)/Simulation/**/*.cs" LinkBase="Simulation" />
+    <Compile Include="$(Src)/Tests/EditMode/**/*.cs" LinkBase="Tests" />
+  </ItemGroup>
+  <!-- Module may be one name or several joined with a plus sign: -p:Module=Weather+Vortices -->
+  <ItemGroup Condition="'$(Module)' != ''">
+    <_Module Include="$(Module.Replace('+', ';'))" />
+    <Compile Include="$(Src)/Simulation/Contract/**/*.cs" LinkBase="Simulation/Contract" />
+    <Compile Include="$(Src)/Tests/EditMode/Doubles/**/*.cs" LinkBase="Tests/Doubles" />
+  </ItemGroup>
+  <Target Name="AddModuleSources" BeforeTargets="CoreCompile" Condition="'$(Module)' != ''">
+    <ItemGroup>
+      <Compile Include="$(Src)/Simulation/%(_Module.Identity)/**/*.cs" Condition="'%(_Module.Identity)' != 'Contract'" />
+      <Compile Include="$(Src)/Tests/EditMode/%(_Module.Identity)/**/*.cs" />
+    </ItemGroup>
+  </Target>
+</Project>
