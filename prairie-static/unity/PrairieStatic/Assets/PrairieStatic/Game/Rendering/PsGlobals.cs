@@ -1,0 +1,49 @@
+using UnityEngine;
+
+namespace PrairieStatic.Game.Rendering
+{
+    /// <summary>
+    /// Shader globals shared by every pass. Each has exactly one owner that sets it once per frame; everyone else only reads. The matching
+    /// declarations live in Shaders/Include/PrairieLighting.hlsl. All colours and intensities are linear, in the scene unit: 1.0 is the
+    /// luminance of a white card in the open under the evening sky at exposure 0.
+    /// </summary>
+    public static class PsGlobals
+    {
+        static int Id(string n) => Shader.PropertyToID(n);
+
+        // --- clock (owner: FrameLighting)
+        /// <summary>x simulation time modulo 3600 s, y simulated seconds this frame, z real time modulo 3600 s, w frame index modulo 1024.</summary>
+        public static readonly int Time = Id("_PsTime");
+
+        // --- light (owner: FrameLighting, from the storm's sky)
+        /// <summary>xyz direction toward the sun, w 0..1 how much of the disc is above the horizon.</summary>
+        public static readonly int SunDir = Id("_PsSunDir");
+        /// <summary>rgb irradiance of direct sun on a surface facing it, before cloud shadow.</summary>
+        public static readonly int SunColor = Id("_PsSunColor");
+        /// <summary>1 x 1 texture, r = linear exposure multiplier. Adapts on the GPU so nothing has to be read back. Only the finish pass and lens effects need it.</summary>
+        public static readonly int ExposureTex = Id("_PsExposureTex");
+
+        // --- storm (owner: StormRenderer)
+        /// <summary>Panorama of sky, storm and a simple ground, with mips for roughness; and the same convolved for diffuse light. Look both up through PsEnvUv(direction) in PrairieAir.hlsl.</summary>
+        public static readonly int EnvironmentTex = Id("_PsEnvTex"), IrradianceTex = Id("_PsIrradianceTex");
+        /// <summary>Sun transmittance through cloud over the ground; world xz to uv: xy scale, zw offset. _PsCloudShadowParams.x is the height the map is defined at, y the horizontal shift per metre of height (x), z (z).</summary>
+        public static readonly int CloudShadowTex = Id("_PsCloudShadowTex"), CloudShadowRect = Id("_PsCloudShadowRect"), CloudShadowParams = Id("_PsCloudShadowParams");
+
+        // --- small lights and flashes (owner: LightField)
+        public static readonly int LightCount = Id("_PsLightCount"), LightPosRange = Id("_PsLightPosRange"), LightColorInner = Id("_PsLightColorInner"), LightDirOuter = Id("_PsLightDirOuter");
+        public static readonly int FlashCount = Id("_PsFlashCount"), FlashPosRange = Id("_PsFlashPosRange"), FlashColor = Id("_PsFlashColor");
+
+        // --- air and ground (owner: EnvironmentFields)
+        /// <summary>Wind near the camera and far out: rg horizontal wind m/s divided by 100, b gust departure divided by 50, a turbulence divided by 25. Rect: xy scale, zw offset from world xz.</summary>
+        public static readonly int WindNearTex = Id("_PsWindNearTex"), WindNearRect = Id("_PsWindNearRect"), WindFarTex = Id("_PsWindFarTex"), WindFarRect = Id("_PsWindFarRect");
+        /// <summary>r surface wetness, g soil moisture, b standing water depth m (0..1), a hail cover.</summary>
+        public static readonly int GroundTex = Id("_PsGroundTex"), GroundRect = Id("_PsGroundRect");
+        /// <summary>Straight from GroundDamageMap: r lodging, g direction, b scour, a burn.</summary>
+        public static readonly int DamageTex = Id("_PsDamageTex"), DamageRect = Id("_PsDamageRect");
+        /// <summary>Weather at the camera: x rain mm/h, y hail mm/h, z dust g/m3, w temperature minus dew point K.</summary>
+        public static readonly int LocalWeather = Id("_PsLocalWeather");
+
+        /// <summary>Scale and offset that turn world (x, z) into 0..1 over a rectangle.</summary>
+        public static Vector4 RectToUv(float minX, float minZ, float sizeX, float sizeZ) => new Vector4(1f / sizeX, 1f / sizeZ, -minX / sizeX, -minZ / sizeZ);
+    }
+}
