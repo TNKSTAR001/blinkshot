@@ -1,0 +1,107 @@
+[
+ {
+  "asset": "sandstone_cracks",
+  "creator": "Poly Haven (then Texture Haven)",
+  "source": "https://polyhaven.com/a/sandstone_cracks",
+  "licence": "CC0 1.0",
+  "obtained": "npm aframe-enviropacks@0.10.0"
+ },
+ {
+  "asset": "forrest_ground_03",
+  "creator": "Poly Haven (then Texture Haven)",
+  "source": "https://polyhaven.com/a/forrest_ground_03",
+  "licence": "CC0 1.0",
+  "obtained": "npm aframe-enviropacks@0.10.0"
+ },
+ {
+  "asset": "rock_05",
+  "creator": "Poly Haven (then Texture Haven)",
+  "source": "https://polyhaven.com/a/rock_05",
+  "licence": "CC0 1.0",
+  "obtained": "npm aframe-enviropacks@0.10.0"
+ },
+ {
+  "asset": "coast_sand_01",
+  "creator": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/coast_sand_01",
+  "licence": "CC0 1.0",
+  "obtained": "npm com.mavrodiev.asset-library@1.4.0"
+ },
+ {
+  "asset": "old_linoleum_flooring_01",
+  "creator": "Charlotte Baglioni",
+  "source": "https://polyhaven.com/a/old_linoleum_flooring_01",
+  "licence": "CC0 1.0",
+  "obtained": "npm com.mavrodiev.asset-library@1.4.0"
+ },
+ {
+  "asset": "plaster_grey_04",
+  "creator": "Poly Haven",
+  "source": "https://polyhaven.com/a/plaster_grey_04",
+  "licence": "CC0 1.0",
+  "obtained": "npm com.mavrodiev.asset-library@1.4.0"
+ },
+ {
+  "asset": "Rubber004",
+  "creator": "ambientCG",
+  "source": "https://ambientcg.com/view?id=Rubber004",
+  "licence": "CC0 1.0",
+  "obtained": "npm com.mavrodiev.asset-library@1.4.0"
+ },
+ {
+  "asset": "PaintedWood009C",
+  "creator": "ambientCG",
+  "source": "https://ambientcg.com/view?id=PaintedWood009C",
+  "licence": "CC0 1.0",
+  "obtained": "npm com.mavrodiev.asset-library@1.4.0"
+ },
+ {
+  "asset": "Wood048",
+  "creator": "ambientCG",
+  "source": "https://ambientcg.com/view?id=Wood048",
+  "licence": "CC0 1.0",
+  "obtained": "npm com.mavrodiev.asset-library@1.4.0"
+ },
+ {
+  "asset": "concrete_floor_01",
+  "creator": "Poly Haven",
+  "source": "https://polyhaven.com/a/concrete_floor_01",
+  "licence": "CC0 1.0",
+  "obtained": "npm kacaurajxz-skill@1.0.1"
+ },
+ {
+  "asset": "oak_wood_planks",
+  "creator": "Dimitrios Savva",
+  "source": "https://polyhaven.com/a/oak_wood_planks",
+  "licence": "CC0 1.0",
+  "obtained": "npm fitout-assets@1.2.0"
+ },
+ {
+  "asset": "grey_oak_veneer_01",
+  "creator": "Jenelle van Heerden",
+  "source": "https://polyhaven.com/a/grey_oak_veneer_01",
+  "licence": "CC0 1.0",
+  "obtained": "npm fitout-assets@1.2.0"
+ },
+ {
+  "asset": "rough_wood",
+  "creator": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/rough_wood",
+  "licence": "CC0 1.0",
+  "obtained": "npm @threenative/procedural-environment@0.1.29"
+ },
+ {
+  "asset": "shrub_01",
+  "creator": "Poly Haven",
+  "source": "https://polyhaven.com/a/shrub_01",
+  "licence": "CC0 1.0",
+  "obtained": "npm @threenative/procedural-environment@0.1.29"
+ },
+ {
+  "asset": "island_tree_01",
+  "creator": "Poly Haven",
+  "source": "https://polyhaven.com/a/island_tree_01",
+  "licence": "CC0 1.0",
+  "obtained": "npm @threenative/procedural-environment@0.1.29"
+ }
+]

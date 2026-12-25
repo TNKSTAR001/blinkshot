@@ -1,2 +1,4 @@
 Barlow Condensed by Jeremy Tribby and the Barlow Project Authors, SIL Open Font License 1.1
 Fieldbook Mono is based on IBM Plex Mono, copyright IBM Corp., SIL Open Font License 1.1
+Surface scans (CC0): Charlotte Baglioni, Dimitrios Savva, Jenelle van Heerden, Poly Haven, Rob Tuytel, ambientCG
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

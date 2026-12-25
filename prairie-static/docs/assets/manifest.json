@@ -25,6 +25,68 @@
    "licence": "OFL-1.1",
    "changes": "Renamed, as the reserved font name requires, and reduced to the characters the game uses",
    "credit": "Fieldbook Mono is based on IBM Plex Mono, copyright IBM Corp., SIL Open Font License 1.1"
+  },
+  {
+   "id": "textures-surfaces",
+   "title": "Ground, road, building and crop surfaces",
+   "files": [
+    "Textures/ground_*",
+    "Textures/road_*",
+    "Textures/bld_*",
+    "Textures/crop_*"
+   ],
+   "creator": "Made for this project from the scans listed below and from our own noise and drawing",
+   "source": "tools/assetpipe/materials (build.py, ground.py, buildings.py, decals.py, macro.py)",
+   "licence": "CC0-1.0",
+   "parts": "materials.json",
+   "changes": "Scans recoloured, relit, combined, made seamless in new sizes, given wear, dirt and new detail; packed as base colour, normal and metallic-occlusion-height-smoothness maps",
+   "credit": "Surface scans (CC0): {creators}"
+  },
+  {
+   "id": "textures-effects",
+   "title": "Smoke, dust, flame, spark, splash, windshield and water sheets",
+   "files": [
+    "Textures/fx_*",
+    "Textures/water_*"
+   ],
+   "creator": "Made for this project",
+   "source": "tools/assetpipe/materials/fx.py",
+   "licence": "own",
+   "changes": "none"
+  },
+  {
+   "id": "noise",
+   "title": "Noise for clouds, wind and dither",
+   "files": [
+    "Data/Noise/*"
+   ],
+   "creator": "Made for this project",
+   "source": "tools/assetpipe/noise/build.py",
+   "licence": "own",
+   "changes": "none"
+  },
+  {
+   "id": "material-packs",
+   "title": "Material descriptions",
+   "files": [
+    "Data/Materials/*"
+   ],
+   "creator": "Made for this project",
+   "source": "tools/assetpipe",
+   "licence": "own",
+   "changes": "none"
+  },
+  {
+   "id": "people-clips",
+   "title": "Movements of the people",
+   "files": [
+    "Data/Animations/people_*"
+   ],
+   "creator": "CMU Graphics Lab (recorded walks, runs and gestures); keyed and blended movements made for this project",
+   "source": "http://mocap.cs.cmu.edu, obtained through the npm package ara3d-data 1.4.0; tools/assetpipe/characters (build_clips.py, clips.py, gait.py, mocap.py)",
+   "licence": "CMU-Mocap",
+   "changes": "Cut, looped, cleaned, retargeted to our own skeleton, blended with keyed poses, resampled and packed",
+   "credit": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
   }
  ],
  "tools": [
@@ -37,6 +99,16 @@
    "name": "NumPy, SciPy, Pillow, OpenSimplex, fontTools, soundfile",
    "licence": "BSD, MIT, HPND",
    "use": "textures, noise, sound, fonts"
+  },
+  {
+   "name": "espeak-ng",
+   "licence": "GPL-3.0-or-later (does not extend to what is made with it)",
+   "use": "spelling out radio texts in sounds"
+  },
+  {
+   "name": "Kokoro-82M voice model",
+   "licence": "Apache-2.0",
+   "use": "speaking the radio texts; style vectors are mixed so that no stock voice is heard"
   }
  ],
  "wanted": []
