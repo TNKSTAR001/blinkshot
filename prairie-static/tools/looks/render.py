@@ -12,7 +12,7 @@ HERE = pathlib.Path(__file__).resolve().parent; ROOT = HERE.parents[1]
 def go(run, a):
     out = a.out / run["id"]; out.mkdir(parents=True, exist_ok=True); launch = dict(run["launch"])
     if a.quality: launch["quality"] = a.quality
-    cmd = shlex.split(a.host) + ["--launch", json.dumps(launch), "--out", str(out), "--size", a.size] + (["--cache", str(a.cache)] if a.cache else []); t = time.time()
+    cmd = shlex.split(a.host) + ["--launch", json.dumps(launch), "--out", str(out), "--size", a.size] + (["--snapshots", str(a.snapshots)] if a.snapshots else []); t = time.time()
     try: r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=a.timeout); code, text = r.returncode, r.stdout
     except subprocess.TimeoutExpired as e: code, text = "timed out", (e.stdout or b"").decode("utf8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
     (out / "log.txt").write_text(text, encoding="utf-8"); have = {p.stem for p in out.glob("*.png")}; missing = [s["name"] for s in launch["shots"] if s["name"] not in have]
@@ -34,7 +34,7 @@ def changed(a, b):
 
 def main():
     p = argparse.ArgumentParser(); p.add_argument("--out", type=pathlib.Path, required=True); p.add_argument("--runs", default=""); p.add_argument("--size", default="1170x540"); p.add_argument("--jobs", type=int, default=2)
-    p.add_argument("--quality"); p.add_argument("--cache", type=pathlib.Path); p.add_argument("--against", type=pathlib.Path); p.add_argument("--timeout", type=int, default=1500); p.add_argument("--sheets-only", action="store_true")
+    p.add_argument("--quality"); p.add_argument("--snapshots", type=pathlib.Path); p.add_argument("--against", type=pathlib.Path); p.add_argument("--timeout", type=int, default=1500); p.add_argument("--sheets-only", action="store_true")
     p.add_argument("--host", default=f"dotnet run -c Release --project {ROOT / 'tools/runner/GameHost'} --"); a = p.parse_args(); a.out = a.out.resolve(); a.out.mkdir(parents=True, exist_ok=True)
     runs = json.loads((HERE / "shots.json").read_text(encoding="utf-8"))["runs"]; want = set(filter(None, a.runs.split(","))); bad = want - {r["id"] for r in runs}
     if bad: sys.exit("no run called " + ", ".join(sorted(bad)))

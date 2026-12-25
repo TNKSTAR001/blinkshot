@@ -460,7 +460,7 @@
     "scenario": "bridge_at_dusk",
     "interface": false,
     "driver": true,
-    "decision": "cross",
+    "decision": "bridge",
     "shots": [
      {
       "name": "g_rain_seat",
@@ -527,7 +527,7 @@
    "launch": {
     "scenario": "bridge_at_dusk",
     "driver": true,
-    "decision": "hold",
+    "decision": "stay",
     "until": "end",
     "page": "result",
     "shots": [
