@@ -12,6 +12,8 @@ the project. Third-party material marked CC0 needs no credit; it is credited any
 | Noise for clouds, wind and dither | 7: `Data/Noise/*` | Made for this project | tools/assetpipe/noise/build.py | own | none |
 | Material descriptions | 2: `Data/Materials/*` | Made for this project | tools/assetpipe | own | none |
 | Movements of the people | 2: `Data/Animations/people_*` | CMU Graphics Lab (recorded walks, runs and gestures); keyed and blended movements made for this project | http://mocap.cs.cmu.edu, obtained through the npm package ara3d-data 1.4.0; tools/assetpipe/characters (build_clips.py, clips.py, gait.py, mocap.py) | CMU-Mocap | Cut, looped, cleaned, retargeted to our own skeleton, blended with keyed poses, resampled and packed |
+| Harrow 1500 pickup, first draft | 61: `Models/vehicle_harrow_1500*`, `Textures/veh_*` | Made for this project | tools/assetpipe/vehicles | own | none; lettering drawn with Big Shoulders, Instrument Sans, IBM Plex Mono, Work Sans and Nothing You Could Do (all OFL-1.1, no font files included) |
+| Sounds and radio voices | 594: `Audio/*` | Made for this project: synthesis, spoken radio texts, and layers from the recordings listed below | tools/assetpipe/audio | MIT | Recordings cut, layered, filtered, pitched and placed in rooms; voices spoken by a model with mixed style vectors and put through a radio |
 
 ## Ground, road, building and crop surfaces: made from
 
@@ -33,12 +35,22 @@ the project. Third-party material marked CC0 needs no credit; it is credited any
 | shrub_01 | Poly Haven | https://polyhaven.com/a/shrub_01 | CC0-1.0 | npm @threenative/procedural-environment@0.1.29 |
 | Wood048 | ambientCG | https://ambientcg.com/view?id=Wood048 | CC0-1.0 | npm com.mavrodiev.asset-library@1.4.0 |
 
+## Sounds and radio voices: made from
+
+| Material | Creator | Source | Licence | Obtained through |
+|---|---|---|---|---|
+| Books, Paper, Writing (one page turn) | Ben Burnes | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0-1.0 | npm media-cut-workbench-sounds-sfx 0.1.0 |
+| earshot 1.0.0 (66 sounds: steps, doors, latches, paper, cloth, camera shutters and similar) | Leon Lin | https://github.com/Leonxlnx/earshot | MIT | npm @storytype/sounds-earshot 1.6.1; who recorded the public-domain takes behind them is in files/CREDITS-RECORDINGS.md there |
+| Impact Sounds, RPG Audio | Kenney | https://kenney.nl/assets | CC0-1.0 | npm game-sound-effects 0.2.6 and media-cut-workbench-sounds-sfx 0.1.0 |
+| SFX Kit (interface, mechanical, writing and drawing) | Wyzowl | https://www.npmjs.com/package/@fastmotion/sfx | CC0-1.0 | npm @fastmotion/sfx 0.7.0 |
+
 ## What the licences allow
 
 | Licence | Use |
 |---|---|
 | CC0-1.0 | Public domain dedication: commercial use, changes and redistribution of the files, no conditions. |
 | CMU-Mocap | Free for any use including commercial products; the motion data itself may not be resold, not even converted; the project asks for the acknowledgement printed below. |
+| MIT | Commercial use, changes and redistribution with the copyright notice. |
 | OFL-1.1 | Commercial use and bundling with software; the font files stay under this licence, changed fonts may not use reserved names, no sale of the fonts alone. |
 | own | Made for this project by the scripts named under source. No third-party material. |
 
@@ -48,6 +60,7 @@ the project. Third-party material marked CC0 needs no credit; it is credited any
 - Fieldbook Mono is based on IBM Plex Mono, copyright IBM Corp., SIL Open Font License 1.1
 - Surface scans (CC0): Charlotte Baglioni, Dimitrios Savva, Jenelle van Heerden, Poly Haven, Rob Tuytel, ambientCG
 - The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+- Some sounds contain layers by Ben Burnes, Kenney, Leon Lin, Wyzowl; earshot by Leon Lin is used under the MIT licence
 
 ## Programs used to make them
 

@@ -1,0 +1,128 @@
+export const meta = {
+  name: 'prairie-static-actors',
+  description: 'Vehicles, cameras and people on screen: built as a pair, reviewed together, refined',
+  phases: [{ title: 'Build' }, { title: 'Review' }, { title: 'Refine' }],
+}
+
+const ROOT = '/home/user/blinkshot/prairie-static'
+const PS = `${ROOT}/unity/PrairieStatic/Assets/PrairieStatic`
+const SCRATCH = '/tmp/claude-0/s/995252868865/scratchpad'
+
+const REPORT = {
+  type: 'object',
+  properties: {
+    summary: { type: 'string' },
+    files: { type: 'array', items: { type: 'string' } },
+    how_to_run: { type: 'array', items: { type: 'string' }, description: 'Exact commands that reproduce the images and tests' },
+    images: { type: 'array', items: { type: 'string' }, description: 'Absolute paths worth looking at, each with a few words on what it shows' },
+    verified: { type: 'array', items: { type: 'string' } },
+    costs: { type: 'array', items: { type: 'string' }, description: 'Measured or counted: triangles, draws, main-thread ms, memory, with the setup' },
+    api_notes: { type: 'array', items: { type: 'string' } },
+    not_done: { type: 'array', items: { type: 'string' }, description: 'Missing, weak or untested. Be frank.' },
+  },
+  required: ['summary', 'files', 'how_to_run', 'images', 'verified', 'costs', 'api_notes', 'not_done'],
+}
+const CRITIQUE = {
+  type: 'object',
+  properties: {
+    verdict: { type: 'string', description: 'Two or three honest sentences: would this pass in a premium 2026 release?' },
+    scores: { type: 'object', properties: { motion: { type: 'number' }, weight: { type: 'number' }, camera: { type: 'number' }, look: { type: 'number' }, technical: { type: 'number' } } },
+    problems: {
+      type: 'array', items: {
+        type: 'object',
+        properties: { severity: { type: 'string', enum: ['blocker', 'major', 'minor'] }, part: { type: 'string', enum: ['machines', 'people', 'both'] }, where: { type: 'string' }, what: { type: 'string' }, fix: { type: 'string' } },
+        required: ['severity', 'part', 'where', 'what', 'fix'],
+      },
+    },
+    keep: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['verdict', 'scores', 'problems', 'keep'],
+}
+
+const common = (work) => `You are on the PRAIRIE STATIC team: a premium storm-chasing game, Unity 6.3 LTS + URP 17.3, target Samsung Galaxy S25. The owner's first priorities are AAA visual quality and believable vehicle physics. There is no Unity licence on this machine, so a small stand-in engine ("the runner", ${ROOT}/tools/runner) runs the same C# and HLSL headless on a software GPU. Its renderer is being finished right now; expect its first pictures while you work.
+
+READ FIRST, in full: ${ROOT}/docs/design/PRESENTATION.md, ${ROOT}/docs/design/GAME.md, ${ROOT}/docs/design/ASSETS.md, ${PS}/Game/Core/*.cs, ${PS}/Simulation/Contract/{Vehicles,Session,World,Events,SimContext,MathTypes,SimConstants}.cs, ${PS}/Game/App/{ViewDeck,GameViews,PlayerHands,GameSession}.cs. For feel: the opening and sections 04, 05, 06, 07, 11 and 14 of ${ROOT}/docs/PRODUCTION_SPEC.txt.
+
+GROUND RULES
+- More than twenty people share this tree and this machine (4 cores, 15 GB RAM), and it is busy. Write code first; when the one-minute load in \`uptime\` is above 16, put off renders. One heavy command at a time, near a minute each, LP_NUM_THREADS=2 for software rendering, small sizes (640x296) while iterating.
+- Touch only the files your task names. Never use git to change files, never commit, never delete what you did not make. Private scratch: ${SCRATCH}/${work}.
+- Do not design the whole thing in your head: get a rough version of every part running, then improve what the pictures and curves show. Write at most about 250 lines per command.
+- Compile check against the real Unity assemblies: cd ${SCRATCH}/viewcheck && dotnet build ViewCheck.csproj -p:Work=${SCRATCH}/${work}/vc -p:P1=Actors [-p:Sim=1] -nologo -v q (leave out Sim=1 when a half-written simulation module does not compile). C# 9, only the engine API listed in PRESENTATION.md: no Animator, no coroutines, no async, no LINQ or closures per frame, no garbage in steady state.
+- Views read the simulation in Build, OnEvent and Frame only and never change it. Every lasting visual must follow from state alone (a loaded save brings no events). Interpolate: previous and current tick with FrameInfo.Alpha.
+- Shader check when you need a shader: glslangValidator HLSL front end (-D -V -S vert|frag -e <entry>), then spirv-cross --version 320 --es. DXC does not work here.
+- The assets are being made at this moment. Pickup: ${ROOT}/tools/assetpipe/vehicles/*.py (node names such as door_fl, glass_fl, glass_windshield, needle_*, screen_radar; previews in ${SCRATCH}/f_truck), result ${PS}/Resources/Models/vehicle_harrow_1500.glb.bytes, later vehicle_calder_sedan and probe_pod, handheld_camera, anemometer_handheld. People: ${ROOT}/tools/assetpipe/characters/*.py (rig.py bones, clipio.py documents the clip pack format, clips.py the clips), results char_* models and ${PS}/Resources/Data/Animations/people_clips.json with people_tracks.bytes. Read those scripts for exact names. Use final names; when a node, model or clip is missing, fall back quietly to a plain stand-in and list it. Convert a work-in-progress export yourself if you need something to look at earlier.
+- A colleague is writing ${ROOT}/tools/runner/GameHost, which will run the whole game headless with a list of camera shots. Your own lab in ${ROOT}/tools/runner/Labs/Actors should stay small and share as much as possible with it.
+- Motion cannot be judged from one picture: render strips of 8 to 12 frames, plot curves (matplotlib in /opt/psvenv/bin/python), and test numbers (foot slip in mm, camera jerk, hand to rim distance).
+- Look at every image with the Read tool and be hard on yourself. No photographs are available offline: judge against what you know of real trucks, real people in wind, and good film and game cameras. Report honestly.
+
+Two people work at once, both under ${PS}/Game/Actors/:
+- MACHINES owns files whose names start with Vehicle, Cockpit, Camera or Mirror. Views: Vehicles (IGameView, Order -12, sets ctx.VehicleModels), CameraDirector (IGameView, Order 0, class PrairieStatic.Game.Actors.CameraDirector).
+- PEOPLE owns files whose names start with People, Person, Clip, Pose, Outfit or Stage. View: People (IGameView, Order -10, sets ctx.PeopleModels and ctx.Stage).
+Tests go to ${PS}/Tests/PlayMode/Actors/ (plain NUnit, no engine player needed). When your view compiles, change the entries for actors and camera in ${PS}/Game/App/GameViews.cs to the real class names, nothing else in that file.
+
+`
+
+const machines = `YOUR HALF: MACHINES. The player's pickup, the county truck and civilian cars, and every camera of the game.
+
+VEHICLES
+1. Every VehicleState drawn from its model at the interpolated pose. Wheels ride on their own Compression with the axle, springs, dampers and driveshaft following; steering, spin (interpolate the double SpinAngle; blur the hubcap at speed by swapping to a turned texture or a smooth variant instead of strobing), tyre squash under load, a flat tyre that sits on its rim, a wheel that is gone.
+2. Hinges: doors, hood, tailgate from DoorOpen with weight at the end of travel and rattle when the wind has them. Parts missing are hidden (Debris draws them when they fly). Damage per part from PartDamage alone, the same every time for the same vehicle: dents pressed into copies of the panel meshes (a few impact bowls with stretched rims, creases along the line of force, recomputed normals, done once per change in slices), sagging bumper, hanging mirror, crazed glass through the four _Hit slots of the Glass shader and gone at 1. Chips and scraped paint.
+3. Surface: rain darkens and beads, MudLevel and GlassDirt climb from the sills where the vertex colours say, dust on dry gravel, washed clean by heavy rain. Liveries by material swap: faded_red (player), county_roads, loaner_white.
+4. Lamps: low and high beams as spots with Importance, a realistic cut-off, warm halogen colour, one lamp out when broken; tail, brake, reverse, side markers, turn signals at 1.4 Hz with a slow filament, amber light bar, dome light with the doors, dash lighting. The lens glows, the reflector shows depth.
+5. Cab life: needles with damping and the small jump of an old gauge, steering wheel and column, wiper arms on WiperPhase with chatter on a dry windshield, stalks, gear lever, keys, coiled handset cord and a hanging charm that swing with the body's real acceleration, whip antennas and the roof mast bending with the relative wind, cup anemometer turning and vane pointing at LocalWind, engine shake at idle and shudder on start and stall, the tablet screen showing ctx.TabletPicture (until the interface provides one, paint the newest scan into a small texture yourself), instrument needles and lamps that make sense with ignition off. Mirrors reflect: the environment panorama holds sky and storm (PsEnvReflection); tint, curve and shake them right so that the wall behind you is really there, and at High and Ultra consider a small real mirror picture at a low rate if it is affordable.
+6. The windshield and rear glass keep the Glass shader when nobody is inside; for the vehicle the camera sits in, the weather effects author replaces the material on IVehicleModels.Pane(id, VehiclePart.Windshield). Keep that renderer's UVs in metres.
+Budget at High for the player's truck from the seat: 0.35 ms main thread, 45 draws.
+
+CAMERA DIRECTOR. This is what makes players feel weight. It also owns View.Yaw and View.Pitch (Controls.TakeLook with inversion and sensitivity is applied by the interface; you clamp and integrate).
+1. Cockpit: a head on a neck, not a bolted camera. Second-order motion from the body's true acceleration at the seat (lag, overshoot under 8 percent, settling in half a second), leans into corners, dips under braking, looks a few degrees into the corner and down the road, steadies on the horizon a little, bounces on washboard at frequencies people know from trucks (body 1.5 Hz, wheel hop 10 Hz much smaller), flinches at a close crack or an impact on the glass. Free look with a soft return to the road when driving fast and nothing is touched. Never through the roof, the pillar or the seat back.
+2. Hood; Chase: spring arm with separate stiffness for heading and height, wider and lower with speed, never enters ground, buildings, trees or the truck (sphere casts against the world's colliders and terrain, pull in at once, ease out slowly), composes road and storm: when the player has not touched the view for three seconds it shifts a little so that truck and tornado or wall cloud share the frame, never fighting the road ahead.
+3. First and third person on foot; crouch and stairs smoothed; wind leans and rocks you; shoulder side chosen by space.
+4. Viewfinder: real focal lengths on a 36 mm frame, breathing and hand tremor by focal length, stamina and wind, stabiliser, weight, a brace that calms it, focus and exposure through View.Photo; what you see is what PhotoTaken scores.
+5. Probe and tower feeds: their own lenses, mounts, tilt, rain on the glass, noise and dropouts by signal, frozen last picture when the link is lost; a feed that is not reachable is refused in words (View.Refusal).
+6. Orbit for the title page (slow, wide, over the wheat toward the storm, driven by a few authored moves), Review (free, by map position and time), Override for automated pictures obeyed exactly.
+7. Transitions of 0.35 to 0.7 s along a path that never crosses solid things; a clean cut when there is none. Fields of view 24 to 75 degrees vertical, set per mode, with a little widening by speed. Near plane by mode. CabOpenness from doors, windows and broken glass; Shelter from the buildings around.
+8. Comfort: CameraShake and HeadMotion scale, ReducedMotion removes shake, roll and automatic moves. Shake is always a sampled force (wind pressure fluctuation, road, impact, thunder close by), never random noise on a timer.
+Proof: turntable and seat views of the truck in evening light, rain and at night with headlamps; damage at 0.3, 0.6 and 1; a strip of the suspension working over the washboard; curves of head motion for a hard stop, a corner, a pothole and a 40 m/s side gust; a test that the chase arm never penetrates a collider on a drive through the whole district; transitions between all pairs of modes; frame costs.`
+
+const people = `YOUR HALF: PEOPLE. The player's character (first and third person), the second lead, residents, and the character page's live picture.
+
+1. Clip player: reads the clip pack, samples and blends poses (cross-fades by inertialisation rather than linear blends where it looks better), layers with bone masks, additive clips, phase-matched locomotion from idle through walk, jog and run with strafe and backwards, speed matched to PlayerState.Velocity so that feet do not slide (stride warping, at most 15 mm of slip while a foot is planted), starts, stops and turns with weight, turn in place. No Animator: write local rotations of the bones yourself. Allocation-free; a player character under 0.25 ms, a resident under 0.08 ms.
+2. Ground: two-bone leg solver with hip drop, feet planted by contact marks on the real terrain, stairs, porch and truck bed, ankle to slope, toes; crouch; hands reach the wheel rim, door handle, gear lever, probe handle, camera grip and radio handset with a two-bone arm solver, believable elbows and finger poses.
+3. Wind on a body: lean, step and stagger from WindLoad and LocalWind with real timing (gust arrives, weight shifts late, feet widen), arm raised to shield the face when walking into rain or dust, brace against a vehicle, knocked down and getting up. Cloth: a few spring bones or a vertex flutter for jacket hem, hood, collar, sleeves and hair that follows the wind, never through the body.
+4. Life: breathing by stamina, blinks, small eye movements, head and eyes toward ViewYaw and ViewPitch, toward the storm when idle, or toward someone talking; weight shifts; a shiver when soaked. Wet clothes darken and cling, mud on boots and knees from AppearanceState.
+5. In the vehicle: seated by SeatDef, both hands on the wheel at nine and three, regripping past 90 degrees, one hand to the lever, the radio or the wipers when those change, body swaying with the truck's acceleration a little later than the seat, head toward the mirrors when reversing, eyes on the road. Seen from outside through the glass and from inside by the driver's own eyes (own head hidden, sleeves and hands in view).
+6. Entering and leaving the cab, taking, carrying, placing and retrieving the probe, raising and lowering the camera, talking on the radio, all timed by Busy and BusyProgress with the hands on the thing itself: the door opens because the hand pulls it. Footstep sounds from contact marks through ctx.Sound by surface and wetness, cloth and gear foley.
+7. Characters and outfits from the session module's CharacterCatalog (${PS}/Simulation/Session) and the char_* models: outfit pieces swap on one skeleton at once and without a hitch; body regions under clothes hidden.
+8. Residents from IResidents: ordinary people (LOD1 bodies, varied outfits, sizes and walks) who stand on the porch and film, look up, gather a child or a dog's leash only if a model exists, hurry to shelter, lie trapped, are helped. Ten at most within 150 m.
+9. IStage: one person or vehicle in a small set far from the district, own camera into a RenderTexture with alpha, three lights (soft daylight, storm light with amber rim, headlamps in the dark), slow idle life, turning by Pose, full figure to face; works with and without a session; restores every global it touches because other views own them. The vehicle uses the MACHINES author's code for lamps and liveries.
+Proof: strips of every transition and action (third person and own eyes), a foot-slip and penetration test over slopes and porch steps, hand to rim distance while the wheel turns lock to lock, a gust sequence at 15, 25 and 35 m/s, all character and outfit pairs on the stage under the three lights, faces close up. Faces and hands decide whether this reads as AAA: look at them longest.`
+
+phase('Build')
+const [m1, p1] = await parallel([
+  () => agent(common('a_machines') + machines, { label: 'actors:machines', phase: 'Build', schema: REPORT }),
+  () => agent(common('a_people') + people, { label: 'actors:people', phase: 'Build', schema: REPORT }),
+])
+
+phase('Review')
+const eyes = [
+  ['feel', `You have been animation director on a third-person game and camera operator on chase films, and you grew up driving old trucks on gravel. Judge motion from strips and curves, and pictures as if someone claimed they were photographs. Weight, timing, contact, balance in wind, hands and faces, cloth, how the truck sits on its springs, whether the cab feels lived in, whether each camera helps the player see road and storm. Name what gives it away and how to fix it, with numbers where a curve is wrong.`],
+  ['engine', `You are a gameplay and rendering engineer who ships on phones. Read all of this code and run it: state-only reconstruction after loading a save, two sessions in a row, interpolation errors (jitter at 30, 60, 90 and 120 frames per second against the fixed tick, wrap-around of angles, first frame after a teleport or a recovery), order of views, handedness, meshes or materials leaked, globals not restored by the stage, camera penetrations, garbage, main-thread time, draws, Unity compatibility (skinned bounds, property blocks, batching, Vulkan and GLES 3.2), views reading the simulation only in Build, OnEvent and Frame. Measure instead of guessing.`],
+]
+const notes = (await parallel(eyes.map(([k, role]) => () => agent(common('a_' + k) + role + `
+
+You may read everything and write only in your own scratch folder. Re-render with the lab where you need other views. Give a precise, prioritised critique; 3 of 5 means shippable in an ordinary game, 5 means indistinguishable from good footage. Mark each problem with the half it belongs to.
+MACHINES REPORT: ${JSON.stringify(m1, null, 1)}
+PEOPLE REPORT: ${JSON.stringify(p1, null, 1)}`, { label: `actors:${k}`, phase: 'Review', schema: CRITIQUE }).then(r => ({ reviewer: k, critique: r }))))).filter(Boolean)
+
+phase('Refine')
+const refine = (half, brief, work, own, other) => agent(common(work) + brief + `
+
+A colleague built the first version of your half and two specialists reviewed both halves. You own this half now (${half}). Read the code before you change it, reproduce the images, fix every blocker and major problem of your half and as many minor ones as you can, and do not lose what they said to keep. The other half is being refined at the same moment. At least five rounds of looking at pictures and curves. If the real simulation, the GameHost, the runner or new assets have landed meanwhile, switch to them and make it right in the real game.
+YOUR HALF SO FAR: ${JSON.stringify(own, null, 1)}
+THE OTHER HALF: ${JSON.stringify(other && { summary: other.summary, files: other.files, api_notes: other.api_notes, not_done: other.not_done }, null, 1)}
+REVIEWS: ${JSON.stringify(notes, null, 1)}`, { label: `actors:${half}:refine`, phase: 'Refine', schema: REPORT })
+const [m2, p2] = await parallel([
+  () => refine('machines', machines, 'a_machines', m1, p1),
+  () => refine('people', people, 'a_people', p1, m1),
+])
+return { machines: { first: m1, second: m2 }, people: { first: p1, second: p2 }, notes }

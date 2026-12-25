@@ -1,0 +1,220 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using PrairieStatic.Sim;
+
+namespace PrairieStatic.Tests.Acceptance
+{
+    /// <summary>
+    /// The acceptance tests of the production spec (section 14), run on whole worlds with the product's own parts. Nothing here reaches into a system to help it along: the tests only do
+    /// what a player, a scenario or the developer tools can do, and read what those can read.
+    ///
+    /// Documented tolerance for the first one: none. Frames only decide how many fixed ticks run at once, so track, probe history and damage must agree to the last bit on the same machine.
+    /// </summary>
+    [TestFixture, Category("Acceptance")]
+    public sealed class AcceptanceTests
+    {
+        // ---------------------------------------------------------------- 1: the same evening at any frame rate, wherever the camera looks
+
+        [Test]
+        public void One_the_same_evening_at_30_60_120_and_uneven_frames()
+        {
+            const double end = 700;                                                                                     // past the closest approach and the rope
+            Evening Run(Func<int, double> frame) { Evening e = Evening.Open(Scenarios.BridgeAtDusk); PutProbeByTheRoad(e); e.RunFrames((int)(end * SimConstants.TickRate), frame, Parked); return e; }
+            var dice = new SimRandom(11, 5); var uneven = new double[4096]; for (int i = 0; i < uneven.Length; i++) uneven[i] = dice.Value01() < 0.004f ? 0.1 : 0.006 + 0.028 * dice.Value01();   // a phone that hitches now and then
+            Evening[] r = Evening.AtOnce(() => Run(i => 1.0 / 30), () => Run(i => 1.0 / 60), () => Run(i => 1.0 / 120), () => Run(i => uneven[i & 4095]));
+
+            Evening plain = r[1]; Assert.That(plain.C.Vortices.Tracks.Count, Is.GreaterThan(0), "This seed is supposed to have a tornado to compare"); Assert.That(plain.C.Instruments.Probes[0].Log.Count, Is.GreaterThan(300), "The probe should have recorded");
+            Assert.That(Damage(plain).Count, Is.GreaterThan(20), "There should be damage to compare");
+            string[] names = { "30", "60", "120", "uneven" }; for (int i = 0; i < r.Length; i++) Assert.That(Evening.Difference(plain.World, r[i].World), Is.Empty, "Frames: " + names[i] + " against 60 per second");
+            Evening.Say($"Same to the last bit after {end:0} s at 30, 60, 120 and uneven frames: {plain.C.Events.Count} events, {Damage(plain).Count} of them damage, {plain.C.Instruments.Probes[0].Log.Count} probe readings");
+        }
+
+        [Test]
+        public void One_looking_away_changes_nothing()
+        {
+            const double end = 660; var dice = new SimRandom(3, 9); float yaw = 0f, pitch = 0f;
+            void Restless(SimContext c, out PlayerCommand k) { k = default; if (c.Tick % 20 == 0) { yaw = dice.Range(-3.1f, 3.1f); pitch = dice.Range(-1.2f, 1.2f); } k.ViewYaw = yaw; k.ViewPitch = pitch; }
+            Evening Run(CommandFeed feed) { Evening e = Evening.Open(Scenarios.BridgeAtDusk); PutProbeByTheRoad(e); e.RunTo(end, feed); return e; }
+            Evening[] r = Evening.AtOnce(() => Run(Parked), () => Run(Restless));
+            // The person and the tape of their commands do differ, that is the point. Everything else must not.
+            Assert.That(Evening.Difference(r[0].World, r[1].World, "player", "recorder"), Is.Empty);
+        }
+
+        /// <summary>Sits in the truck with the engine off.</summary>
+        static void Parked(SimContext c, out PlayerCommand k) { k = default; k.Drive.Handbrake = 1f; }
+        /// <summary>By Section 31 half a mile north of the crossroads, close to where this storm usually crosses.</summary>
+        static void PutProbeByTheRoad(Evening e)
+        {
+            Vec3 at = default; string why = null; bool ok = false;
+            for (int i = 0; i < 12 && !ok; i++) { float x = 5.2f + 0.8f * i; at = new Vec3(x, e.C.Terrain.Height(x, 905f), 905f); ok = e.C.Instruments.CanPlace(0, at, out why); }
+            Assert.That(ok, Is.True, "Nowhere to put the probe: " + why); Assert.That(e.C.Instruments.Place(0, at, 0f, new EntityRef(EntityKind.Player, 0)), Is.True);
+        }
+        static List<SimEvent> Damage(Evening e) => e.Events(v => (int)v.Type >= 300 && (int)v.Type < 700);
+
+        // ---------------------------------------------------------------- 2 and 3: rare vortices and the gap
+
+        [Test]
+        public void Two_subvortices_scar_the_inside_of_the_swath_now_and_then()
+        {
+            Evening e = Evening.Open(Scenarios.BridgeAtDusk, d => d.Options.TornadoProfile = "multiple-vortex"); e.RunTo(720, Parked);
+            VortexTrack parent = Longest(e, VortexKind.Tornado); Assert.That(parent, Is.Not.Null, "This seed should have a tornado");
+            List<VortexTrack> children = e.C.Vortices.Tracks.Where(t => t.Kind == VortexKind.Subvortex && t.ParentId == parent.VortexId && t.Points.Count > 3).ToList(); Assert.That(children.Count, Is.GreaterThan(4), "Suction vortices should come and go");
+            double alive = parent.Points[parent.Points.Count - 1].Time - parent.Points[0].Time; foreach (VortexTrack c in children) Assert.That(c.Points[c.Points.Count - 1].Time - c.Points[0].Time, Is.LessThan(alive * 0.5), "Each lives much shorter than the parent");
+            int inside = 0, all = 0; foreach (VortexTrack c in children) foreach (VortexTrackPoint p in c.Points) { all++; if (DistanceTo(parent, p.Position, p.Time, out VortexTrackPoint q) < Math.Max(q.DamageRadius, q.CoreRadius * 1.6f)) inside++; }
+            Assert.That(inside / (double)all, Is.GreaterThan(0.9), "Their marks lie inside the parent's swath");
+            // Along their tracks the ground is worse than the swath around it, and only along part of it.
+            GroundDamageMap m = e.C.Crops.Map; double on = 0, beside = 0; int n = 0;
+            foreach (VortexTrack c in children) for (int i = 1; i < c.Points.Count; i++)
+            {
+                VortexTrackPoint p = c.Points[i]; DistanceTo(parent, p.Position, p.Time, out VortexTrackPoint q); Vec2 off = p.Position - q.Position; Vec2 mirrored = q.Position - off;
+                if (Cell(m, p.Position, out int a) && Cell(m, mirrored, out int b)) { on += m.Data[a] + 2 * m.Data[a + 2]; beside += m.Data[b] + 2 * m.Data[b + 2]; n++; }
+            }
+            Assert.That(n, Is.GreaterThan(10), "The swath should cross the mapped fields"); Assert.That(on, Is.GreaterThan(beside * 1.05), "Streaks should be deeper than the same distance on the other side of the centre");
+            Evening.Say($"{children.Count} suction vortices, {inside * 100 / all}% of their track inside the swath, marks {on / Math.Max(1, beside):0.00} times as deep as opposite them");
+        }
+
+        [Test]
+        public void Two_a_satellite_leaves_its_own_track()
+        {
+            Evening e = Evening.Open(Scenarios.BridgeAtDusk, d => d.Options.TornadoProfile = "satellite"); e.RunTo(720, Parked);
+            VortexTrack main = Longest(e, VortexKind.Tornado), satellite = Longest(e, VortexKind.Satellite); Assert.That(main, Is.Not.Null); Assert.That(satellite, Is.Not.Null, "The profile makes a satellite likely; this seed should have one"); Assert.That(satellite.VortexId, Is.Not.EqualTo(main.VortexId));
+            double apart = 0; foreach (VortexTrackPoint p in satellite.Points) apart = Math.Max(apart, DistanceTo(main, p.Position, p.Time, out _)); Assert.That(apart, Is.GreaterThan(150), "It should stand clear of the main tornado");
+            Evening.Say($"Satellite {satellite.VortexId} beside tornado {main.VortexId}, up to {apart:0} m from it, own track of {satellite.Points.Count} points");
+        }
+
+        [Test]
+        public void Two_a_horizontal_tube_passes_over_a_field_and_leaves_it_alone()
+        {
+            Evening e = Evening.Open(Scenarios.BridgeAtDusk, d => d.Options.TornadoProfile = "horizontal"); GroundDamageMap m = e.C.Crops.Map; int seen = 0; float lowest = float.MaxValue; var under = new List<Vec2>();
+            while (e.C.Time < 720)
+            {
+                e.Step(Parked); if (e.C.Tick % 15 != 0) continue;
+                foreach (VortexState v in e.C.Vortices.Live) if (v.Kind == VortexKind.HorizontalTube) { seen++; Assert.That(v.ReachesSurface, Is.False, "A tube has no business on the ground"); for (int i = 0; i < v.NodeCount; i++) { Vec3 p = v.Nodes[i].Position; lowest = Math.Min(lowest, p.Y - e.C.Terrain.Height(p.X, p.Z)); if (i % 4 == 0) under.Add(p.XZ); } }
+            }
+            Assert.That(seen, Is.GreaterThan(20), "The profile makes a tube likely; this seed should show one"); Assert.That(lowest, Is.GreaterThan(20f), "It stays aloft");
+            foreach (SimEvent v in Damage(e)) foreach (SimEvent root in e.Chain(v)) Assert.That(root.Source.Kind == EntityKind.Vortex && IsTube(e, root.Source.Id), Is.False, "Nothing may be blamed on the tube: " + v);
+            Evening.Say($"A tube was in view for {seen / 4} s, never lower than {lowest:0} m");
+        }
+        static bool IsTube(Evening e, int id) => e.C.Vortices.Tracks.Any(t => t.VortexId == id && t.Kind == VortexKind.HorizontalTube);
+
+        [Test]
+        public void Three_the_wind_goes_on_under_a_gap_in_the_funnel()
+        {
+            Evening e = Evening.Open(Scenarios.BridgeAtDusk, d => d.Options.TornadoProfile = "gap"); double gap = 0, dusty = 0, windy = 0; int crops = 0;
+            while (e.C.Time < 720)
+            {
+                e.Step(Parked); if (e.C.Tick % 6 != 0) continue;
+                foreach (VortexState v in e.C.Vortices.Live)
+                {
+                    if (v.Kind != VortexKind.Tornado || !v.ReachesSurface || v.SurfaceVmax < 25f) continue; bool open = true; for (int i = 0; i < v.NodeCount; i++) { VortexNode n = v.Nodes[i]; if (n.Position.Y - v.Foot.Y < 80f && n.CondensationRadius > 1f && n.CondensationOpacity > 0.08f) open = false; }
+                    if (!open) continue; gap += 0.1; if (v.DebrisLoad > 0.02f) dusty += 0.1; Vec3 p = v.Foot + new Vec3(v.Nodes[0].CoreRadius, 2f, 0f); if (e.C.SampleAt(p).Wind.Length > 22f) windy += 0.1;
+                    crops += e.C.Events.Count > 0 && e.C.Events[e.C.Events.Count - 1].Type == SimEventType.CropDamaged ? 1 : 0;
+                }
+            }
+            Assert.That(gap, Is.GreaterThan(5), "There should be a time with damaging wind and no condensation near the ground"); Assert.That(windy / gap, Is.GreaterThan(0.9), "The wind does not depend on what can be seen"); Assert.That(dusty / gap, Is.GreaterThan(0.6), "Dust turns under the gap");
+            Evening.Say($"{gap:0} s of damaging wind under an open gap, dust in {dusty / gap:0%} and full wind in {windy / gap:0%} of it");
+        }
+
+        [Test]
+        public void Three_a_funnel_aloft_leaves_the_ground_alone()
+        {
+            Evening e = Evening.Open(Scenarios.BridgeAtDusk, d => d.Options.TornadoProfile = "elevated"); int seen = 0;
+            while (e.C.Time < 720)
+            {
+                e.Step(Parked); if (e.C.Tick % 30 != 0) continue;
+                foreach (VortexState v in e.C.Vortices.Live)
+                {
+                    if (v.Kind != VortexKind.ElevatedFunnel) continue; seen++; Vec3 below = v.Foot; below.Y = e.C.Terrain.Height(below.X, below.Z) + 2f; AtmosphereSample s = e.C.SampleAt(below);
+                    Assert.That(v.ReachesSurface, Is.False); Assert.That(s.DominantVortex == v.Id && s.VortexSpeed > 15f, Is.False, "Wind of the funnel at the ground: " + s.VortexSpeed);
+                }
+            }
+            Assert.That(seen, Is.GreaterThan(10), "The profile makes an elevated funnel likely; this seed should show one"); Evening.Say($"A funnel hung over an undisturbed field for {seen / 2} s");
+        }
+
+        static VortexTrack Longest(Evening e, VortexKind kind) => e.C.Vortices.Tracks.Where(t => t.Kind == kind && t.Points.Count > 1).OrderByDescending(t => t.Points.Count).FirstOrDefault();
+        static double DistanceTo(VortexTrack t, Vec2 p, double time, out VortexTrackPoint at) { at = t.Points[0]; foreach (VortexTrackPoint q in t.Points) if (Math.Abs(q.Time - time) < Math.Abs(at.Time - time)) at = q; return (p - at.Position).Length; }
+        static bool Cell(GroundDamageMap m, Vec2 p, out int index) { bool ok = m.ToCell(p.X, p.Y, out int x, out int z); index = (z * m.Width + x) * 4; return ok; }
+
+        // ---------------------------------------------------------------- 4: two houses, one connection
+
+        [Test]
+        public void Four_one_garage_door_decides_which_house_loses_its_roof()
+        {
+            Evening shown = null, control = null; Evening.AtOnce<int>(() => { shown = TwoHouses(false); return 0; }, () => { control = TwoHouses(true); return 0; });
+            StructureInstance a = shown.House("House A"), b = shown.House("House B"); Assert.That(a.Archetype.Id, Is.EqualTo(b.Archetype.Id)); Assert.That(a.Placement.Seed, Is.EqualTo(b.Placement.Seed)); Assert.That(a.Placement.Workmanship, Is.EqualTo(b.Placement.Workmanship));
+            Assert.That(Math.Abs(a.PeakGust - b.PeakGust), Is.LessThan(0.04f * Math.Max(a.PeakGust, b.PeakGust)), "Both houses must have stood in the same wind");
+            List<string> sa = Failures(shown, a), sb = Failures(shown, b), ca = Failures(control, control.House("House A")), cb = Failures(control, control.House("House B"));
+            Assert.That(ca, Is.EqualTo(cb), "With equal doors the two houses must fail in the same order: the door is the only difference"); Assert.That(sa, Is.Not.EqualTo(sb), "With one weak door they must part ways");
+            StructureInstance weak = sa.Count > sb.Count ? a : b, sound = weak == a ? b : a; SimEvent door = FirstOf(shown, weak, SimEventType.ComponentDetached, ComponentKind.GarageDoor);
+            Assert.That(door.Id, Is.GreaterThan(0), "The weak garage door should have given way"); SimEvent jump = shown.Events(v => v.Type == SimEventType.InternalPressureJump && v.Subject.Id == weak.Id && v.Time >= door.Time - 0.5).FirstOrDefault(); Assert.That(jump.Id, Is.GreaterThan(0), "Pressure inside should jump when it does");
+            int roof(StructureInstance h) => Lost(h, k => k == ComponentKind.RoofDeck || k == ComponentKind.RoofCover || k == ComponentKind.Truss); Assert.That(roof(weak), Is.GreaterThan(roof(sound)), "Pressure from inside should cost the weak house more of its roof");
+            SimEvent after = shown.Events(v => v.Type == SimEventType.ComponentDetached && v.Subject.Id == weak.Id && v.Time > door.Time && IsRoof(weak, v.Subject.Sub)).FirstOrDefault(v => shown.Chain(v).Any(c => c.Id == door.Id || c.Id == jump.Id));
+            Assert.That(after.Id, Is.GreaterThan(0), "Some of the roof must have gone because of the door, by its own record of causes"); string words = shown.Explained(after); Assert.That(words, Does.Contain("garage door").IgnoreCase, "Chase Review has to say so");
+            Evening.Say($"Same wind ({Evening.F(a.PeakGust)} and {Evening.F(b.PeakGust)} m/s). {weak.Placement.Name}: {sa.Count} and {sb.Count} failures, roof parts lost {roof(weak)} against {roof(sound)}. Review: {words}");
+        }
+        static Evening TwoHouses(bool equalDoors)
+        {
+            Evening e = Evening.Open(Scenarios.WindLab); if (equalDoors) { e.RunTo(1); foreach (string h in new[] { "House A", "House B" }) { StructureInstance s = e.House(h); for (int i = 0; i < s.Connections.Length; i++) if (s.Connections[i].CapacityScale != 1f) e.C.Structures.SetConnectionScale(s.Id, i, 1f); } }
+            e.RunTo(e.C.Scenario.MaxDuration - 2, Parked); return e;
+        }
+        static List<string> Failures(Evening e, StructureInstance h) => e.Events(v => v.Subject.Id == h.Id && (v.Type == SimEventType.ConnectionFailed && v.Subject.Kind == EntityKind.StructureConnection || v.Type == SimEventType.ComponentDetached && v.Subject.Kind == EntityKind.StructureComponent)).Select(v => v.Type + " " + v.Subject.Sub).ToList();
+        static SimEvent FirstOf(Evening e, StructureInstance h, SimEventType type, ComponentKind kind) => e.Events(v => v.Type == type && v.Subject.Kind == EntityKind.StructureComponent && v.Subject.Id == h.Id && h.Archetype.Components[v.Subject.Sub].Kind == kind).FirstOrDefault();
+        static int Lost(StructureInstance h, Func<ComponentKind, bool> kind) { int n = 0; for (int i = 0; i < h.Components.Length; i++) if (kind(h.Archetype.Components[i].Kind) && h.Components[i].Status > ComponentStatus.Loosened) n++; return n; }
+        static bool IsRoof(StructureInstance h, int component) { if (component < 0 || component >= h.Components.Length) return false; ComponentKind k = h.Archetype.Components[component].Kind; return k == ComponentKind.RoofDeck || k == ComponentKind.RoofCover || k == ComponentKind.Truss || k == ComponentKind.MetalRoofPanel; }
+
+        // ---------------------------------------------------------------- 6: one strike, three places
+
+        [Test]
+        public void Six_the_same_strike_on_dry_grass_soaked_grass_and_a_sheltered_roof()
+        {
+            Evening e = Evening.Open(Scenarios.StrikeLab); e.RunTo(e.C.Scenario.MaxDuration - 2, Parked);
+            SimEvent dry = Strike(e, -60, 0), wet = Strike(e, 40, 100), shed = Strike(e, 130, 170); Assert.That(new[] { dry.Id, wet.Id, shed.Id }, Has.All.GreaterThan(0), "All three places should have been struck");
+            float current(SimEvent v) => e.Chain(v).First(c => c.Type == SimEventType.LightningFlash).Value0; Assert.That(current(wet), Is.EqualTo(current(dry)).Within(0.01f)); Assert.That(current(shed), Is.EqualTo(current(dry)).Within(0.01f));
+            var o = new[] { (IgnitionOutcome)(int)dry.Value2, (IgnitionOutcome)(int)wet.Value2, (IgnitionOutcome)(int)shed.Value2 }; Assert.That(o[0], Is.Not.EqualTo(IgnitionOutcome.None), "Dry grass should catch"); Assert.That(o[1], Is.EqualTo(IgnitionOutcome.None), "Soaked grass should not"); Assert.That(o[2], Is.Not.EqualTo(IgnitionOutcome.None), "Under a tight roof the straw is dry");
+            int dryCells = Burnt(e, -90, 60, -280, -120), wetCells = Burnt(e, 40, 100, -230, -170); Assert.That(dryCells, Is.GreaterThan(8), "The dry plot should burn on"); Assert.That(wetCells, Is.LessThan(dryCells / 4), "The soaked one should not");
+            Evening.Say($"One stroke of {current(dry):0} kA: dry grass {o[0]}, soaked {o[1]}, shed {o[2]}; {dryCells} and {wetCells} cells burnt");
+        }
+
+        [Test]
+        public void Six_smoke_embers_and_fire_turn_with_the_wind()
+        {
+            Evening Blow(float from) { Evening e = Evening.Open(Scenarios.StrikeLab, d => { for (int i = 0; i + 2 < d.Environment.Hodograph.Length; i += 3) d.Environment.Hodograph[i + 1] += from - 225f; }); e.RunTo(240, Parked); return e; }
+            Evening[] r = Evening.AtOnce(() => Blow(225f), () => Blow(45f)); var spread = new Vec2[2]; var smoke = new float[2];
+            for (int k = 0; k < 2; k++)
+            {
+                Evening e = r[k]; Vec2 down = MathX.FromBearing(((k == 0 ? 225f : 45f) + 180f) * MathX.Deg2Rad); SimEvent hit = Strike(e, -60, 0); Vec2 at = hit.Position.XZ, sum = default; int n = 0; float strongest = 0f; Vec3 hottest = hit.Position;
+                foreach (FireNode f in e.C.Fire.Nodes) if (!f.Sheltered && f.Fuel.Kind == EntityKind.GroundCell && f.State != BurnState.Unburned && (f.Position.XZ - at).Length < 260f) { sum = sum + (f.Position.XZ - at); n++; if (f.HeatRelease > strongest) { strongest = f.HeatRelease; hottest = f.Position; } }
+                Assert.That(n, Is.GreaterThan(4), "There should be a grass fire"); spread[k] = sum / n; Assert.That(Vec2.Dot(spread[k], down), Is.GreaterThan(1.5f), "The fire should have run downwind");
+                float lee = 0f, luff = 0f; for (int i = 1; i <= 6; i++) for (int h = 1; h <= 4; h++) { Vec2 a = hottest.XZ + down * (8f * i), b = hottest.XZ - down * (8f * i); lee += e.C.Fire.SmokeDensity(new Vec3(a.X, e.C.Terrain.Height(a.X, a.Y) + 3f * h, a.Y)); luff += e.C.Fire.SmokeDensity(new Vec3(b.X, e.C.Terrain.Height(b.X, b.Y) + 3f * h, b.Y)); }
+                Assert.That(lee, Is.GreaterThan(luff * 2f + 1e-4f), "Smoke should lie downwind"); smoke[k] = lee / Math.Max(luff, 1e-4f);
+                Vec3 drift = default; int m = 0; foreach (EmberState b in e.C.Fire.Embers) { drift = drift + b.Velocity; m++; } if (m > 3) Assert.That(Vec2.Dot(drift.XZ / m, down), Is.GreaterThan(0.5f), "Embers should fly downwind");
+            }
+            Assert.That(Vec2.Dot(spread[0], spread[1]), Is.LessThan(0f), "Opposite winds, opposite fires"); Evening.Say($"Fire ran {spread[0].Length:0} m and {spread[1].Length:0} m from the strike in opposite directions");
+        }
+
+        static SimEvent Strike(Evening e, float x0, float x1) => e.Events(v => v.Type == SimEventType.IgnitionEvaluated && v.Position.X >= x0 && v.Position.X <= x1 && e.Chain(v).Any(c => c.Type == SimEventType.LightningFlash)).FirstOrDefault();
+        static int Burnt(Evening e, float x0, float x1, float z0, float z1) => e.C.Fire.Nodes.Count(f => f.Fuel.Kind == EntityKind.GroundCell && f.State != BurnState.Unburned && f.Position.X >= x0 && f.Position.X <= x1 && f.Position.Z >= z0 && f.Position.Z <= z1);
+
+        // ---------------------------------------------------------------- 7: feeder, bridge, save and reload (the part without other players)
+
+        [Test]
+        public void Seven_a_dead_feeder_and_a_closed_bridge_survive_a_reload()
+        {
+            Evening e = Evening.Open(Scenarios.QuietEvening); SimContext c = e.C; e.RunTo(2, Parked); StructureInstance elevator = c.Structures.All.First(s => s.Placement.Name.IndexOf("elevator", StringComparison.OrdinalIgnoreCase) >= 0); int bridge = Array.FindIndex(c.District.Roads, r => r.BridgeId >= 0), id = c.District.Roads[bridge].Id;
+            Assert.That(elevator.Powered, Is.True); Assert.That(c.Instruments.Cameras[0].Live, Is.True); var west = new Vec2(62f, 0f); var east = new Vec2(3392f, 0f); var way = new List<Vec2>(); Assert.That(c.Roads.FindRoute(west, east, true, way, out float direct), Is.True);
+
+            // A branch of the feeder west of the river comes down.
+            int span = Array.FindIndex(c.District.PowerSpans, s => !s.Service && NodeAt(c, s.From).X < 1000f && NodeAt(c, s.From).X > 200f && Math.Abs(NodeAt(c, s.From).Z) < 40f); Assert.That(span, Is.GreaterThanOrEqualTo(0)); Vec3 mid = c.Power.WirePoint(span, 0.5f, 0);
+            c.Power.HitSpan(span, 40000f, mid, new EntityRef(EntityKind.World, 0), 0); c.Roads.SetClosed(id, true, ClosureReason.CrewClosure, new Vec2(2400f, 0f), new EntityRef(EntityKind.Crew, 0), 0); e.RunTo(60, Parked);
+            Assert.That(elevator.Powered, Is.False, "The elevator hangs on that feeder"); Assert.That(c.Instruments.Cameras[0].Live, Is.False, "So does its camera");
+            bool other = c.Roads.FindRoute(west, east, true, way, out float round); Assert.That(!other || round > direct + 1000f, Is.True, "With the bridge closed there is a long way round or none"); int feeder = c.District.PowerSpans[span].Feeder; c.Power.RequestRepair(feeder, 150);
+
+            Evening f = e.CloseAndReopen(); Assert.That(Evening.Difference(e.World, f.World), Is.Empty, "What was reopened must be what was closed"); StructureInstance again = f.C.Structures.Get(elevator.Id); Assert.That(again.Powered, Is.False); Assert.That(f.C.Instruments.Cameras[0].Live, Is.False); Assert.That(f.C.Roads.GetStatus(id).Closed, Is.True);
+            bool otherToo = f.C.Roads.FindRoute(west, east, true, way, out float roundToo); Assert.That(otherToo, Is.EqualTo(other)); if (other) Assert.That(roundToo, Is.EqualTo(round));
+            e.RunTo(200, Parked); f.RunTo(200, Parked); Assert.That(again.Powered, Is.True, "The crew finishes the repair in the reopened world too"); Assert.That(Evening.Difference(e.World, f.World), Is.Empty, "And both go on alike"); Evening.Say($"Direct way {direct:0} m, with the bridge closed {(other ? round.ToString("0") + " m" : "none")}; lights back after the repair in both worlds");
+        }
+        static Vec3 NodeAt(SimContext c, int node) { foreach (PowerNodeDef n in c.District.PowerNodes) if (n.Id == node) return n.Position; return default; }
+    }
+}

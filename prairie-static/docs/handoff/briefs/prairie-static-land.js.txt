@@ -1,0 +1,130 @@
+export const meta = {
+  name: 'prairie-static-land',
+  description: 'Ground, roads, water and wind fields plus wheat, grass and trees: built as a pair, reviewed together, refined',
+  phases: [{ title: 'Build' }, { title: 'Review' }, { title: 'Refine' }],
+}
+
+const ROOT = '/home/user/blinkshot/prairie-static'
+const PS = `${ROOT}/unity/PrairieStatic/Assets/PrairieStatic`
+const SCRATCH = '/tmp/claude-0/s/995252868865/scratchpad'
+
+const REPORT = {
+  type: 'object',
+  properties: {
+    summary: { type: 'string' },
+    files: { type: 'array', items: { type: 'string' } },
+    how_to_run: { type: 'array', items: { type: 'string' }, description: 'Exact commands that reproduce the images and tests' },
+    images: { type: 'array', items: { type: 'string' }, description: 'Absolute paths worth looking at, each with a few words on what it shows' },
+    verified: { type: 'array', items: { type: 'string' } },
+    costs: { type: 'array', items: { type: 'string' }, description: 'Measured or counted: triangles, draws, main-thread ms, texture fetches, memory, with the setup' },
+    api_notes: { type: 'array', items: { type: 'string' } },
+    not_done: { type: 'array', items: { type: 'string' }, description: 'Missing, weak or untested. Be frank.' },
+  },
+  required: ['summary', 'files', 'how_to_run', 'images', 'verified', 'costs', 'api_notes', 'not_done'],
+}
+const CRITIQUE = {
+  type: 'object',
+  properties: {
+    verdict: { type: 'string', description: 'Two or three honest sentences: would this pass in a premium 2026 release?' },
+    scores: { type: 'object', properties: { realism: { type: 'number' }, light: { type: 'number' }, motion: { type: 'number' }, scale: { type: 'number' }, detail: { type: 'number' }, technical: { type: 'number' } } },
+    problems: {
+      type: 'array', items: {
+        type: 'object',
+        properties: { severity: { type: 'string', enum: ['blocker', 'major', 'minor'] }, part: { type: 'string', enum: ['ground', 'plants', 'both'] }, where: { type: 'string' }, what: { type: 'string' }, fix: { type: 'string' } },
+        required: ['severity', 'part', 'where', 'what', 'fix'],
+      },
+    },
+    keep: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['verdict', 'scores', 'problems', 'keep'],
+}
+
+const common = (work) => `You are on the PRAIRIE STATIC team: a premium storm-chasing game, Unity 6.3 LTS + URP 17.3, target Samsung Galaxy S25. The owner's first priority is AAA visual quality. There is no Unity licence on this machine, so a small stand-in engine ("the runner", ${ROOT}/tools/runner) runs the same C# and HLSL headless on a software GPU. Its core is being finished right now.
+
+READ FIRST, in full: ${ROOT}/docs/design/PRESENTATION.md, ${ROOT}/docs/design/GAME.md, ${ROOT}/docs/design/ASSETS.md, ${ROOT}/docs/design/DISTRICT.md, ${PS}/Game/Core/*.cs, ${PS}/Game/Rendering/*.cs, ${PS}/Simulation/Contract/{World,Hazards,Atmosphere,SimContext,MathTypes}.cs, ${PS}/Shaders/Lit.shader and ${PS}/Shaders/Include/{PrairieLighting,PrairieAir,SurfaceGlobals,SurfaceWet,SurfaceLit,SurfacePasses}.hlsl. For feel: the opening and sections 03, 04, 09, 11 of ${ROOT}/docs/PRODUCTION_SPEC.txt.
+
+GROUND RULES
+- More than twenty people share this tree and this machine (4 cores, 15 GB RAM), and it is busy. Write code first; when the one-minute load in \`uptime\` is above 16, put off renders. One heavy command at a time, near a minute each, LP_NUM_THREADS=2 for software rendering, small sizes (640x296) while iterating.
+- Touch only the files your task names. Never use git to change files, never commit, never delete what you did not make. Private scratch: ${SCRATCH}/${work}.
+- Do not design the whole thing in your head: publish the shared names first, get a rough version of every part running, then improve what the pictures show. Write at most about 250 lines per command.
+- Compile check against the real Unity assemblies: cd ${SCRATCH}/viewcheck && dotnet build ViewCheck.csproj -p:Work=${SCRATCH}/${work}/vc -p:P1=World -nologo -v q
+- Shader check: glslangValidator HLSL front end (-D -V -S vert|frag -e <entry>), then spirv-cross --version 320 --es. DXC does not work here. ${PS}/Shaders/Include/PsCore.hlsl and ${ROOT}/tools/runner/{ShaderCompat,ShaderBaker,Headless} come from the runner author; look now and again whether they are usable. Until then the storm programmer's small Python EGL bench (${SCRATCH}/l_storm/h) can be copied into your scratch folder and adapted.
+- Simulation: the real modules in ${PS}/Simulation/{World,Debris,Weather,...} are landing now; use them as they appear (the district is Districts in Simulation/World) and the doubles in ${PS}/Tests/EditMode/Doubles before that.
+- Textures and plant models come from the materials artist: ${PS}/Resources/{Textures,Models,Data/Materials}, with work in progress and previews in ${SCRATCH}/f_land and generators in ${ROOT}/tools/assetpipe/{materials,vegetation}. Use their names. If something you need is missing, make a simple stand-in under another name in your own code and say so.
+- A colleague is writing ${ROOT}/tools/runner/GameHost, which will run the whole game headless with a list of camera shots. Your own lab in ${ROOT}/tools/runner/Labs/Land should stay small and share as much as possible with it.
+- Look at every image with the Read tool and be hard on yourself. No photographs are available offline: judge against what you know of Kansas and Oklahoma wheat country in May, half an hour before sunset, under a supercell. Report honestly.
+
+TOGETHER you make the land. Two people work at once:
+- GROUND owns ${PS}/Game/World/{EnvironmentFields,Ground,Terrain,Road,Water,Horizon}*.cs, ${PS}/Shaders/{Terrain,Road,Water,Horizon}*.shader, ${PS}/Shaders/Include/{PrairieWind,LandCommon}.hlsl, ${ROOT}/tools/runner/Labs/Land/.
+- PLANTS owns ${PS}/Game/World/{Vegetation,Crop,Grass,Tree}*.cs, ${PS}/Shaders/{Crop,Grass,Tree}*.shader, ${PS}/Shaders/Include/LandCrop.hlsl, ${ROOT}/tools/runner/Labs/Land/Plants*.
+SHARED NAMES, to be published by their owner in the first quarter of an hour with working bodies, improved later without renaming:
+- PrairieWind.hlsl: float4 PsWind(float2 xz) = wind east m/s, wind north m/s, gust departure m/s, turbulence m/s (near map faded into far map); float4 PsGround(float2 xz) = film wetness 0..1, soil moisture 0..1, water depth m, hail cover 0..1; float4 PsDamage(float2 xz) = lodging, direction 0..1 of a compass turn, scour, burn; float3 PsSway(float3 positionWS, float3 rootWS, float weight, float stiffness, float phase) = displaced position for anything that bends.
+- LandCommon.hlsl: float PsLandHeight(float2 xz); float3 PsLandNormal(float2 xz); PsCover PsLandCover(float2 xz) with crop kind, stand density 0..1 (thins at field edges, in tramlines, wet spots and turn rows), row direction, a per-field tint and a per-place macro variation, all from textures baked once from ITerrain, FieldDef and RoadDef.
+- LandCrop.hlsl: float3 PsCropColor(PsCover cover, float2 xz, float height01, float4 damage) and float PsCropHeight(PsCover cover, float2 xz, float4 damage). The near stalks, the mid cards, the far canopy and the ground shader all use these two, so nobody can see where one becomes the next.
+Globals start _Ps; add the IDs you own to PsGlobals.cs in the "air and ground" group (two people edit it: re-read just before you change it).
+
+`
+
+const ground = `YOUR HALF: GROUND. Views: EnvironmentFields (IGameView, Order 10) and Ground (IGameView, Order 30).
+
+EnvironmentFields. Near wind map 128 x 128 at 12 m round the camera, far 64 x 64 at 100 m, ground state over the district, height, cover and damage maps, local weather at the camera. The wind must be the wind that hits the truck: sample ctx.Sim.Weather.SampleAtmosphere in slices, measure its cost, and choose the refresh so the whole view stays under 0.6 ms of main thread per frame; interpolate in time between two filled maps and scroll by whole cells so nothing pops when the camera moves. Fine structure between samples can be carried by advecting a tiling gust texture with the sampled wind, never by a second invented gust. Damage map: upload dirty rectangles only.
+
+Terrain. Built from ITerrain in chunks with levels of detail, no cracks, no popping, correct at 1.2 m eye height and from a helicopter. Fields are huge rectangles with real farming in them: drill rows, sprayer tramlines (pairs of wheel tracks every 27 m or so), turn rows along the edges, terraces on the swells, pale eroded knobs and darker draws, a combine-cut strip in the stubble. Ditches with standing brome, culverts, field approaches. Break up repetition at three scales so no tile is ever seen from the bridge. Bare soil is red-brown to grey-brown. Material blending by height, not cross-fade.
+
+Roads as their own meshes, the surface the player looks at for ten minutes, so this is a hero material. CR 14: 2 per cent crown, chip seal polished in the wheel paths, transverse and edge cracks, tar snakes that turn glossy, patches with different age, crumbled edges into the shoulder, a worn yellow centre stripe and faint edge lines, gravel and wheat straw collected at the edges, skid marks at the crossroads. Section 31: gravel with two packed tracks, windrows of loose stone, washboard near the stops, potholes. Dahl Lane: clay with ruts that hold water, dark and mirror-wet once soaked, dusty pale when dry. Mud dragged onto the blacktop at its mouth. Proper junction shapes with corner radii, approaches at the bridge, no z-fighting, levels of detail that keep the stripe and wet sheen readable far away. The wet road running toward the bright slot in the west is the picture people will remember: glitter, puddles in the wheel tracks, a dry strip under the bridge truss.
+
+Water. Vesper River: silty brown, flow along the centreline, slow boils, foam at piers and snags, sandbars and cut banks with roots, level from RiverSurface as it rises, sky and storm reflection from PsEnvReflection with the right Fresnel, rain rings, soft shore by depth. The low-water crossing floods over its slab with a visible current and a gauge post height you can read. Puddles, ditches and flooded clay from the ground map.
+
+Horizon. Beyond the playable district out to about 45 km with earth curvature: the same mile grid of fields fading into haze, dark lines of trees along creeks, a far elevator, a water tower, a few farmsteads, a transmission line. It is seen under the storm base in every picture, so its silhouette matters more than its triangles.
+
+Budget at High: 160 k triangles, 45 draws, 1.2 ms of main thread worst case, 30 MB of textures and meshes beyond the shared material sets. Build in slices of a few milliseconds.
+
+Proof: a lab with named cameras (driver's eye on CR 14 looking west toward the slot, wet and dry; gravel at the crossroads; clay lane dry, damp, flooded; river from the bridge; elevator pull-off toward the west-north-west; 300 m helicopter; ditch close-up at 1 m; far horizon) and a test that the ground under a wheel in the picture is where ITerrain says it is (error under 3 cm on roads).`
+
+const plants = `YOUR HALF: PLANTS. View: Vegetation (IGameView, Order 31).
+
+Wheat is the second hero of this game after the storm. Nearly ripe winter wheat, 0.85 m, gold over green, bearded heads that catch low amber light and glow when backlit. It shows the wind: broad waves travel downwind because the sampled wind map says so, stalks bend by the wind vector with inertia and flutter with turbulence, a gust front flashes pale as heads turn over, and round a tornado the whole field leans inward.
+- Near (to Quality.CropNear): real stalks with leaves and heads as opaque geometry, a small set of patch meshes repeated on a grid that follows the camera, placed and bent in the vertex shader from PsLandHeight, PsLandCover, PsWind and PsDamage. Heads must hold up at 1 m from the lens.
+- Mid (to CropMid): cards or stacked fins whose shape and motion match the stalks, dithered in and out, no visible ring.
+- Far: a canopy raised off the ground by the crop height with parallax-like edge, the same colour and the same moving waves, a hard believable edge where the field meets the road or a tramline.
+- States from the damage map: leaning, lodged flat along the stored direction (this is how suction marks and tracks become visible from the road, so directions must read as swirls), stripped to stubble, scoured to soil, burnt black with charred stems. Continuous in amount and place.
+- Stubble rows, milo seedlings in rows, pasture bunch grass with seed heads, yucca and sunflowers, roadside brome and weeds in ditches and along fences, grass along gravel edges. Never uniform.
+Technique: Graphics.RenderMeshInstanced<Matrix4x4> with few, reused matrix arrays, or grid meshes placed by a property block; no per-frame garbage; the vertex shader does the work; frustum culling per patch; early-out so patches with no cover collapse to nothing. Transmission through straw and leaf (PsSurface.transmission), self-shadowing inside the crop (sunVisibility and occlusion by height), specular on awns kept calm so nothing sparkles.
+
+Trees. Cottonwood, elm, red cedar, oak, hackberry, shrubs, dead snags from TreeDef and TreeState with the artist's models and levels of detail, then impostors. Trunk, limb and leaf motion at their own frequencies by size and species, driven by PsWind; pale undersides of cottonwood leaves turn over in gusts; leaves thin out with Defoliation, limbs go with LimbLoss (a branch that is gone must stay gone), trunks lean, snap and fall along LeanHeading with the root plate showing when uprooted, burnt trees char. Shadows on the ground under them. Draws and shelterbelts look like real rows and thickets, not copies: vary scale, yaw, hue.
+
+Budget at High for the driver's view: 520 k triangles, 70 draws, 1 ms of main thread; count overdraw and keep cut-out pixels few. Low and Ultra from Quality.
+
+Proof: the lab with cameras (standing at the edge of the wheat with the slot behind it; crouched among stalks; driver's eye beside the field at 25 m/s; helicopter over a fresh tornado track with separate suction marks; gust front crossing; night headlamps on wheat; shelterbelt at the Dahl place in 12, 25 and 45 m/s; a burnt patch), motion strips of 12 to 16 frames, and a test that wave travel speed and direction in the rendered field match the wind that drives them.
+
+Until GROUND has published PrairieWind.hlsl and LandCommon.hlsl, write to the names above against temporary bodies in your scratch folder.`
+
+phase('Build')
+const [g1, p1] = await parallel([
+  () => agent(common('l_ground') + ground, { label: 'land:ground', phase: 'Build', schema: REPORT }),
+  () => agent(common('l_plants') + plants, { label: 'land:plants', phase: 'Build', schema: REPORT }),
+])
+
+phase('Review')
+const eyes = [
+  ['art', `You are a landscape photographer from western Kansas who also art-directs open-world games. Look at every image as if someone claimed it was a photograph. Colour, light, repetition, scale of clods, stalks, stripes and trees, edges between materials, what is missing that is always there in real country, whether the wind can be read from the wheat, whether the road makes you want to drive it.`],
+  ['engine', `You are a rendering engineer who ships open worlds on phones. Read all of the land code and shaders and run it: correctness (cracks, popping, precision far from the origin, instancing limits, history of the wind maps when the camera teleports, two sessions in a row, save loaded in the middle of a storm), main-thread time, garbage, draws, triangles, overdraw, texture fetches, Unity URP compatibility (constant buffers, keywords, both Vulkan and GLES 3.2), views reading the simulation only in Build, OnEvent and Frame, and whether the wind in the picture is the wind of the simulation. Measure instead of guessing.`],
+]
+const notes = (await parallel(eyes.map(([k, role]) => () => agent(common('l_land_' + k) + role + `
+
+You may read everything and write only in your own scratch folder. Re-render with the lab where you need other views or motion strips. Give a precise, prioritised critique; 3 of 5 means shippable in an ordinary game, 5 means indistinguishable from good footage. Mark each problem with the half it belongs to.
+GROUND REPORT: ${JSON.stringify(g1, null, 1)}
+PLANTS REPORT: ${JSON.stringify(p1, null, 1)}`, { label: `land:${k}`, phase: 'Review', schema: CRITIQUE }).then(r => ({ reviewer: k, critique: r }))))).filter(Boolean)
+
+phase('Refine')
+const refine = (half, brief, work, own, other) => agent(common(work) + brief + `
+
+A colleague built the first version of your half and two specialists reviewed the whole land. You own this half now (${half}). Read the code before you change it, reproduce the images, fix every blocker and major problem of your half and as many minor ones as you can, and do not lose what they said to keep. The other half is being refined at the same moment; keep the shared names and their meaning. At least five rounds of looking at pictures. If the real simulation, the GameHost or new assets have landed meanwhile, switch to them and make the land right in the real game.
+YOUR HALF SO FAR: ${JSON.stringify(own, null, 1)}
+THE OTHER HALF: ${JSON.stringify(other && { summary: other.summary, files: other.files, api_notes: other.api_notes, not_done: other.not_done }, null, 1)}
+REVIEWS: ${JSON.stringify(notes, null, 1)}`, { label: `land:${half}:refine`, phase: 'Refine', schema: REPORT })
+const [g2, p2] = await parallel([
+  () => refine('ground', ground, 'l_ground', g1, p1),
+  () => refine('plants', plants, 'l_plants', p1, g1),
+])
+return { ground: { first: g1, second: g2 }, plants: { first: p1, second: p2 }, notes }

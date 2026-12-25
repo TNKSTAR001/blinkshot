@@ -87,6 +87,31 @@
    "licence": "CMU-Mocap",
    "changes": "Cut, looped, cleaned, retargeted to our own skeleton, blended with keyed poses, resampled and packed",
    "credit": "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
+  },
+  {
+   "id": "vehicle-harrow",
+   "title": "Harrow 1500 pickup, first draft",
+   "files": [
+    "Models/vehicle_harrow_1500*",
+    "Textures/veh_*"
+   ],
+   "creator": "Made for this project",
+   "source": "tools/assetpipe/vehicles",
+   "licence": "own",
+   "changes": "none; lettering drawn with Big Shoulders, Instrument Sans, IBM Plex Mono, Work Sans and Nothing You Could Do (all OFL-1.1, no font files included)"
+  },
+  {
+   "id": "sounds",
+   "title": "Sounds and radio voices",
+   "files": [
+    "Audio/*"
+   ],
+   "creator": "Made for this project: synthesis, spoken radio texts, and layers from the recordings listed below",
+   "source": "tools/assetpipe/audio",
+   "licence": "MIT",
+   "parts": "sounds.json",
+   "changes": "Recordings cut, layered, filtered, pitched and placed in rooms; voices spoken by a model with mixed style vectors and put through a radio",
+   "credit": "Some sounds contain layers by {creators}; earshot by Leon Lin is used under the MIT licence"
   }
  ],
  "tools": [

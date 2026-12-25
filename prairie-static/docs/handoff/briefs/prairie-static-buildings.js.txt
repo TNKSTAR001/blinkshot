@@ -1,0 +1,114 @@
+export const meta = {
+  name: 'prairie-static-buildings',
+  description: 'Buildings that break apart from simulation state, loose pieces, power lines, fences and props: built as a pair, reviewed together, refined',
+  phases: [{ title: 'Build' }, { title: 'Review' }, { title: 'Refine' }],
+}
+
+const ROOT = '/home/user/blinkshot/prairie-static'
+const PS = `${ROOT}/unity/PrairieStatic/Assets/PrairieStatic`
+const SCRATCH = '/tmp/claude-0/s/995252868865/scratchpad'
+
+const REPORT = {
+  type: 'object',
+  properties: {
+    summary: { type: 'string' },
+    files: { type: 'array', items: { type: 'string' } },
+    how_to_run: { type: 'array', items: { type: 'string' }, description: 'Exact commands that reproduce the images and tests' },
+    images: { type: 'array', items: { type: 'string' }, description: 'Absolute paths worth looking at, each with a few words on what it shows' },
+    verified: { type: 'array', items: { type: 'string' } },
+    costs: { type: 'array', items: { type: 'string' }, description: 'Measured or counted: triangles, draws, main-thread ms, memory, rebuild time after damage, with the setup' },
+    api_notes: { type: 'array', items: { type: 'string' } },
+    not_done: { type: 'array', items: { type: 'string' }, description: 'Missing, weak or untested. Be frank.' },
+  },
+  required: ['summary', 'files', 'how_to_run', 'images', 'verified', 'costs', 'api_notes', 'not_done'],
+}
+const CRITIQUE = {
+  type: 'object',
+  properties: {
+    verdict: { type: 'string', description: 'Two or three honest sentences: would this pass in a premium 2026 release?' },
+    scores: { type: 'object', properties: { realism: { type: 'number' }, destruction: { type: 'number' }, light: { type: 'number' }, detail: { type: 'number' }, technical: { type: 'number' } } },
+    problems: {
+      type: 'array', items: {
+        type: 'object',
+        properties: { severity: { type: 'string', enum: ['blocker', 'major', 'minor'] }, part: { type: 'string', enum: ['buildings', 'lines', 'both'] }, where: { type: 'string' }, what: { type: 'string' }, fix: { type: 'string' } },
+        required: ['severity', 'part', 'where', 'what', 'fix'],
+      },
+    },
+    keep: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['verdict', 'scores', 'problems', 'keep'],
+}
+
+const common = (work) => `You are on the PRAIRIE STATIC team: a premium storm-chasing game, Unity 6.3 LTS + URP 17.3, target Samsung Galaxy S25. The owner's first priorities are AAA visual quality and environmental destruction. There is no Unity licence on this machine, so a small stand-in engine ("the runner", ${ROOT}/tools/runner) runs the same C# and HLSL headless on a software GPU. Its core is being finished right now.
+
+READ FIRST, in full: ${ROOT}/docs/design/PRESENTATION.md, ${ROOT}/docs/design/GAME.md, ${ROOT}/docs/design/ASSETS.md, ${ROOT}/docs/design/DISTRICT.md, ${PS}/Game/Core/*.cs, ${PS}/Simulation/Contract/{World,Structures,Hazards,Events,SimContext,MathTypes}.cs, ${PS}/Simulation/Structures/{ComponentShape,ComponentShapes,ComponentStyle}.cs and the archetypes beside them, ${PS}/Simulation/World/Content/PropCatalog.cs, ${PS}/Shaders/Lit.shader, ${PS}/Shaders/Include/{PrairieLighting,SurfaceLit,SurfaceWet,SurfacePasses}.hlsl. For feel: the opening and sections 04, 06, 09, 11 and 14 of ${ROOT}/docs/PRODUCTION_SPEC.txt.
+
+GROUND RULES
+- More than twenty people share this tree and this machine (4 cores, 15 GB RAM), and it is busy. Write code first; when the one-minute load in \`uptime\` is above 16, put off renders. One heavy command at a time, near a minute each, LP_NUM_THREADS=2 for software rendering, small sizes (640x296) while iterating.
+- Touch only the files your task names. Never use git to change files, never commit, never delete what you did not make. Private scratch: ${SCRATCH}/${work}.
+- Do not design the whole thing in your head: get a rough version of every part running, then improve what the pictures show. Write at most about 250 lines per command.
+- Compile check against the real Unity assemblies: cd ${SCRATCH}/viewcheck && dotnet build ViewCheck.csproj -p:Work=${SCRATCH}/${work}/vc -p:P1=Structures -p:Sim=1 -nologo -v q (leave out Sim=1 when a half-written simulation module does not compile).
+- Shader check: glslangValidator HLSL front end (-D -V -S vert|frag -e <entry>), then spirv-cross --version 320 --es. DXC does not work here. ${PS}/Shaders/Include/PsCore.hlsl and ${ROOT}/tools/runner/{ShaderCompat,ShaderBaker,Headless} come from the runner author; look now and again whether they are usable. Until then, check shapes by exporting your meshes and rendering them with Blender's Python module (/opt/psvenv/bin/python, Cycles CPU, small and few samples, or Workbench).
+- Views read the simulation in Build, OnEvent and Frame only and never change it. Every lasting visual must follow from state alone (a loaded save brings no events). The real Structures, Debris, World modules in ${PS}/Simulation are landing now: use them, with the doubles in ${PS}/Tests/EditMode/Doubles as a fallback.
+- Materials come from the materials artist (${PS}/Resources/{Textures,Data/Materials}, work in progress and previews in ${SCRATCH}/f_land/look): bld_clapboard_white, bld_shingle_grey, bld_corrugated_steel, bld_tin_roof_rusty, bld_framing_lumber, bld_plank_sheathing, bld_osb, bld_drywall, bld_insulation, bld_brick_veneer, bld_concrete_silo, bld_bridge_steel(_riveted) and more. Shared tiles lie on UVs in metres. Props and furn_* furniture come from two prop artists (${PS}/Resources/Models, work in ${SCRATCH}/p_props_farm and p_props_town). The "Glass" shader is being written by the lead. Use final names; if something is missing, fall back quietly to a plain stand-in and list it.
+- A colleague is writing ${ROOT}/tools/runner/GameHost, which will run the whole game headless with a list of camera shots. Your own lab in ${ROOT}/tools/runner/Labs/Structures should stay small and share as much as possible with it.
+- Look at every image with the Read tool and be hard on yourself. No photographs are available offline: judge against what you know of damage surveys and small-town Kansas. Report honestly.
+
+Two people work at once, both under ${PS}/Game/Structures/:
+- BUILDINGS owns files whose names start with Building, Component, Interior, Loose or Structures, the shaders it needs under ${PS}/Shaders/Structure*.shader, ${ROOT}/tools/runner/Labs/Structures/. View: Structures (IGameView, Order 40).
+- LINES owns files whose names start with Power, Wire, Fence or Prop, ${PS}/Shaders/Wire*.shader, ${ROOT}/tools/runner/Labs/Structures/Lines*. View: LinesAndProps (IGameView, Order 42).
+
+`
+
+const buildings = `YOUR HALF: BUILDINGS. Everything in ctx.Sim.Structures (two houses, barn, machine shed, elevator, bridge, relay station and mast, water tower, diner, town silhouettes) and every DebrisBody that came from a structure.
+
+1. Component meshes from ComponentShapes, one function per piece used for the standing building, for the loosened piece and for the flying one, so the panel that leaves is the panel that lands. UVs in metres with the grain, courses and corrugation running the right way; small bevels on everything a person can walk up to; real corrugated profile at sheet edges; ambient occlusion baked into vertex colour R (under eaves, inside corners, between studs), wear and stain in G (below sills, at the ground line, under roof edges), water catch in B. Coarse version for distance; the silhouette of roof, eaves and chimney must not change between levels.
+2. Building meshes: few draws per building (group by material, one number per component in uv2.x and the state map of the Lit shader for wetness, soot, dust, mud). When Version changes, work out which components changed, rewrite only index buffers or small vertex ranges, in slices, under 1 ms per frame, no hitch while a house comes apart. Loosened parts sag, rack and rattle by Offset, Damage and LocalWind; doors swing.
+3. What is left behind is what sells destruction: splintered board ends and torn sheathing at failed connections, nails, lifted shingle edges and bare felt, hanging gutters, insulation bats blowing out of a wall, plaster dust on broken drywall, wallpaper of a room open to the sky, dented and folded tin on the frame, bare rafters. Generate remnants from the failed connections and the seed, the same every time.
+4. Interiors: floors, walls, ceilings, furniture models, curtains, a lamp behind the glass that follows Powered with a light in LightField when near; built when the camera is close or the shell is breached. A dark house looks dark at once when the feeder trips; the diner's neon, the elevator's yard lights and tower camera lamp too.
+5. Windows: reflective, wavy, dirty glass, cracked and broken states with shards in the frame, boarded option.
+6. Heroes: the 1936 Pratt through truss (laced channels, gusset plates, rivets, pins, portal bracing, plank and asphalt deck, rails, piers, load sign, peeling grey paint over rust); the elevator (slip-form lift lines, rain streaks, faded painted lettering VESPER VALLEY CO-OP drawn as a texture by your own script, headhouse windows, tin annex, leg, spouts, catwalk, tower camera); the water tower with TOLLIVER; the Dahl farmhouse (white clapboard, porch, 1948) against the Reyes ranch house (2012, brick front, vinyl, two-car garage). A stranger must be able to tell from a picture which house is older and why one fails first.
+7. Loose pieces: DebrisBody drawn at the interpolated pose; hundreds, instanced or batched when small or far; wet, torn, burning variants; pieces at rest lie flat on the ground, not half through it.
+Budget at High: 260 k triangles and 90 draws in the driver's view, 0.8 ms main thread, 40 MB. Yield often in Build.
+Proof: turntables and street views of every archetype in evening light and in rain; damage sequences of both houses and the barn in the ordinary wind of the real module (or by a scripted list of component states until it lands), 12 frames each; the shed panel leaving, flying and landing; interior through a window by day and with the power out; a burnt barn; timing of a house losing 40 components in one second.`
+
+const lines = `YOUR HALF: LINES. Poles, wires, transformers, street and yard lamps, sirens, fences, gates, every PropDef, and DebrisBody pieces that came from props, trees or the ground.
+
+1. Power: wood poles with crossarms, insulators, transformers, guys, hardware (models from the prop artists, otherwise your own), leaning by LeanAngle and LeanHeading, snapped with a splintered butt, down with the wires still attached. Wires follow IPower.WirePoint: three conductors and a neutral, lower service drops to buildings, catenary from sag, swinging, touching, broken ends lying and curling on the ground, taut when a pole leans. A wire is a pixel wide or less in most views: draw it as a camera-facing strip that never gets thinner than about 1.2 pixels and fades its opacity instead, so lines stay calm, continuous and dark against the bright sky, all the way to the horizon. This row of poles along the road gives the storm its scale; it must be perfect.
+2. Arcs: ArcUntil and span states drive a blue-white, flickering glare with SubmitFlash or Submit on the light field and a burnt patch afterwards (sparks and smoke belong to Effects, sound to Audio). A transformer that blows, a recloser that tries twice: the lights of the whole feeder blink and go.
+3. Lamps: yard lights, diner lot lamps, the elevator's floodlights, tail-lamp red reflectors, the mast's obstruction light: glow, light cone in rain, light on the ground through LightField when near. All follow Energized or OnBackup. Sirens turn while sounding.
+4. Props: every PropDef by model with levels of detail and distance fade, instanced, in chunks; wet and dusty through the Lit state; anchored ones shake in wind (signs flutter and twist on their posts, the windmill turns with the real wind and tears itself up when it should, the gate swings, flags and tarps move), loose ones vanish from their place when a DebrisBody carries their EntityRef and are drawn there instead.
+5. Fences: posts with variation, five strands with a little slack, corner braces, wire with straw and plastic caught in it; segments go down by SegmentDown; strands again as fading strips.
+6. DebrisBody of Board, Sheet, Branch, Chunk, Bale and so on that did not come from a structure component: choose from the loose-piece models by Style, Shape and Material; size them to HalfExtents; hundreds at once; readable as wood, tin, leaves, straw at 100 m.
+Budget at High: 120 k triangles, 60 draws, 0.6 ms main thread, no garbage.
+Proof: the pole line along CR 14 toward the bright slot at dusk, at 640 and at 1560 pixels width, still and in motion, showing no crawling or broken wires; a leaning, a snapped and a downed pole; a span swinging in 40 m/s; an arc at night and at dusk; every prop placed in the real district from a helicopter and at eye height; a fence before and after; 300 pieces of mixed debris in the air. A test that wire ends meet their insulators within 2 cm and that no pole floats.`
+
+phase('Build')
+const [b1, l1] = await parallel([
+  () => agent(common('l_buildings') + buildings, { label: 'structures:buildings', phase: 'Build', schema: REPORT }),
+  () => agent(common('l_lines') + lines, { label: 'structures:lines', phase: 'Build', schema: REPORT }),
+])
+
+phase('Review')
+const eyes = [
+  ['art', `You have led tornado damage surveys and later art-directed destruction for films. Look at every image as if someone claimed it was a photograph. Construction that makes sense at first glance (how is it held up, where does the water run, how thick is a wall), age and dirt, scale, light, repetition, how things fail and what remains, whether a power line at dusk looks like one. Name what gives it away and how to fix it.`],
+  ['engine', `You are a rendering engineer who ships destruction on phones. Read all of this code and run it: correctness (state-only reconstruction after loading a save, two sessions in a row, version tracking, pieces missing or doubled between building and debris, transforms and handedness, z-fighting), hitches while a house fails, main-thread time, garbage, draws, triangles, memory, thin-line stability, Unity URP compatibility (constant buffers, keywords, instancing, Vulkan and GLES 3.2), views reading the simulation only in Build, OnEvent and Frame. Measure instead of guessing.`],
+]
+const notes = (await parallel(eyes.map(([k, role]) => () => agent(common('l_str_' + k) + role + `
+
+You may read everything and write only in your own scratch folder. Re-render with the lab where you need other views. Give a precise, prioritised critique; 3 of 5 means shippable in an ordinary game, 5 means indistinguishable from good footage. Mark each problem with the half it belongs to.
+BUILDINGS REPORT: ${JSON.stringify(b1, null, 1)}
+LINES REPORT: ${JSON.stringify(l1, null, 1)}`, { label: `structures:${k}`, phase: 'Review', schema: CRITIQUE }).then(r => ({ reviewer: k, critique: r }))))).filter(Boolean)
+
+phase('Refine')
+const refine = (half, brief, work, own, other) => agent(common(work) + brief + `
+
+A colleague built the first version of your half and two specialists reviewed both halves. You own this half now (${half}). Read the code before you change it, reproduce the images, fix every blocker and major problem of your half and as many minor ones as you can, and do not lose what they said to keep. The other half is being refined at the same moment. At least five rounds of looking at pictures. If the real simulation, the GameHost, the runner or new assets have landed meanwhile, switch to them and make it right in the real game.
+YOUR HALF SO FAR: ${JSON.stringify(own, null, 1)}
+THE OTHER HALF: ${JSON.stringify(other && { summary: other.summary, files: other.files, api_notes: other.api_notes, not_done: other.not_done }, null, 1)}
+REVIEWS: ${JSON.stringify(notes, null, 1)}`, { label: `structures:${half}:refine`, phase: 'Refine', schema: REPORT })
+const [b2, l2] = await parallel([
+  () => refine('buildings', buildings, 'l_buildings', b1, l1),
+  () => refine('lines', lines, 'l_lines', l1, b1),
+])
+return { buildings: { first: b1, second: b2 }, lines: { first: l1, second: l2 }, notes }

@@ -1,0 +1,105 @@
+export const meta = {
+  name: 'prairie-static-vehicles',
+  description: 'Vehicle simulation in two halves on a shared solver, then measured, criticised and fixed',
+  phases: [{ title: 'Build' }, { title: 'Prove' }, { title: 'Critique' }, { title: 'Fix' }],
+}
+
+const ROOT = '/home/user/blinkshot/prairie-static'
+const SIM = `${ROOT}/unity/PrairieStatic/Assets/PrairieStatic`
+const SCRATCH = '/tmp/claude-0/s/995252868865/scratchpad'
+
+const REPORT = {
+  type: 'object',
+  properties: {
+    summary: { type: 'string' },
+    files: { type: 'array', items: { type: 'string' } },
+    public_api_added: { type: 'array', items: { type: 'string' } },
+    contract_changes: { type: 'array', items: { type: 'string' } },
+    tests_result: { type: 'string' },
+    measurements: { type: 'array', items: { type: 'string' }, description: 'Numbers actually measured, with the setup' },
+    not_done: { type: 'array', items: { type: 'string' } },
+    notes_for_integration: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['summary', 'files', 'public_api_added', 'contract_changes', 'tests_result', 'measurements', 'not_done', 'notes_for_integration'],
+}
+const CRITIQUE = {
+  type: 'object',
+  properties: {
+    verdict: { type: 'string' },
+    problems: {
+      type: 'array', items: {
+        type: 'object',
+        properties: { severity: { type: 'string', enum: ['blocker', 'major', 'minor'] }, where: { type: 'string' }, what: { type: 'string' }, evidence: { type: 'string' }, fix: { type: 'string' } },
+        required: ['severity', 'where', 'what', 'evidence', 'fix'],
+      },
+    },
+    keep: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['verdict', 'problems', 'keep'],
+}
+
+const common = (work) => `You are on the PRAIRIE STATIC simulation team: a premium storm-chasing game whose owner puts realistic vehicle physics among the top priorities. You work on the Vehicles module: ${SIM}/Simulation/Vehicles and ${SIM}/Tests/EditMode/Vehicles.
+
+READ FIRST (all of it, it is short): ${ROOT}/CLAUDE.md, the introduction and the "Vehicles" section of ${ROOT}/docs/design/SIMULATION.md, sections 07 and 08 of ${ROOT}/docs/PRODUCTION_SPEC.txt, ${SIM}/Simulation/Contract/{Vehicles,World,Atmosphere,Events,SimContext,MathTypes,MathX,SimConstants}.cs, ${SIM}/Tests/EditMode/Doubles/Doubles.cs, and every file already in ${SIM}/Simulation/Vehicles.
+
+HOW THE MODULE IS CUT: Rig.cs is the shared solver core (rigid body about the centre of mass, tick and substep forces, impulses, integration that conserves angular momentum). VehicleSystem.cs shows the order of one tick. Every other file is a stub with its owner named in it. SurfaceGrip.cs was written by an earlier colleague and is good: build on it. Two authors work at the same time:
+- DYNAMICS owns VehicleSystem.cs, Rig.cs, VehicleDefs.cs, VehicleDefs.Chassis.cs, WheelRig.cs, Powertrain.cs, HullContacts.cs, SurfaceGrip.cs and any file it adds for them, tests Dynamics*.cs.
+- BODY owns VehicleDefs.Body.cs, VehicleAero.cs, VehicleDamage.cs, Cabin.cs, Deployment.cs and any file it adds for them, tests Body*.cs.
+Need a change in the other half? Keep your side working with what exists, and write the request in your report; small additive fields in Rig.cs are fine if you say so there in a comment.
+
+HOW TO WORK, IMPORTANT: a previous author lost forty minutes by designing the whole module in their head and running out of output twice. Do not do that. Write ONE file or part at a time, at most about 200 lines per command, compile, run a small test, look at the numbers, then go on. Think briefly before each step, never at length. A working rough version of every part first, then refine.
+
+RULES
+- Engine-free C# 9, namespace PrairieStatic.Sim, deterministic: no wall clock, no System.Random, no LINQ or allocation per tick, no static mutable state, no iteration over hash containers where order matters. Random draws only from r.Rng, saved and restored.
+- Handle missing collaborators in SimContext quietly (tests leave many null).
+- Test and build: cd ${ROOT}/tools/tests && dotnet test -p:Module=Vehicles -p:Work=${SCRATCH}/${work} --nologo -v q . To measure things write a small console project in ${SCRATCH}/${work} that includes the same sources, and plot with /opt/psvenv/bin/python (matplotlib or pillow), then LOOK at the plots with the Read tool.
+- More than twenty people share the machine (4 cores): one build at a time, commands near a minute. Never use git to change files, never commit, never touch other folders.
+- Report honestly what was measured and what was not.
+
+`
+
+const dynamics = `YOUR HALF: DYNAMICS.
+1. WheelRig: suspension strut from the hub along body up, ray through ctx.Collision.ProbeGround (fall back to ctx.Terrain), spring, asymmetric damper, progressive bump stop, anti-roll bars, r.RideOffset lowering the body, unsprung feel without a second mass unless you need one; wheel spin; steering with Ackermann, compliant column, rate limit, a speed-sensitive ratio that suits a touch screen; brakes with bias, handbrake and ABS under assist; combined-slip tyre force with load sensitivity, relaxation length, self-aligning pull, camber ignored; friction from SurfaceGrip (a front wheel clears water for the rear one); low-speed stiction so a parked truck neither creeps nor jitters on a 12 percent slope for 60 s; sinkage and rut drag in soft clay, getting stuck and unstuck; puncture and loss of a wheel (rim on the road). Fill every WheelState field.
+2. Powertrain: torque curve, idle governor, stalling, torque converter with lock-up, six gears with shift maps by throttle and hysteresis, kick-down, manual and park, 2H/4H/4L with a locking centre when in 4H, open rear differential with brake-based traction control under assist, engine braking, fuel, coolant and oil heat balance (r.CoolantLevel), wear, ignition on and off. Values that a gauge needs must look right: rpm at 25 m/s in top gear about 1700.
+3. HullContacts: hull points and OverlapBox against terrain, structures, poles, props and other vehicles; position correction without popping, friction from SurfaceGrip.Scrape and Dig, restitution near zero, energy per hit to r.Damage.Hit and ctx.Collision.ReportImpact with BreakEnergy respected (a mailbox gives way, a grain bin does not), landing from 1.5 m on the wheels without explosion.
+4. VehicleSystem: spawn on the ground at rest height, gear items into SlotItems, controls, assist (ABS, traction, mild stability through brakes and throttle only, never magic forces), Airborne, Rolled, Upright, Stuck and their events, hydroplaning event, odometer, Recover, Save and Load of everything (each part saves itself), PreviousBody.
+5. VehicleDefs.Chassis: harrow_1500 as in the brief, calder_sedan (1480 kg front-drive family sedan, soft and tired), bulwark_6 (interceptor: 6100 kg, stiff, slow, 4x4).
+Tests: braking distance by surface against mu, 0-100 km/h 7 to 10 s, steady cornering limit and understeer, tail-out on gravel under power, no creep, hydroplaning onset, washboard and kerbs at speed, landing, crash into a wall at 15 m/s, tumble energy, save and load equality in the middle of a slide.`
+
+const body = `YOUR HALF: BODY.
+1. VehicleDefs.Body for harrow_1500, calder_sedan, bulwark_6: aerodynamic panels covering the whole skin (hood, windscreen, roof, rear glass, four doors with their glass, fenders, bed inside and outside, tailgate, floor as Underbody patches front, middle, rear), hull points (corners, roof edges, bumpers, mirrors, bed rails: 20 to 28), hull box, seats (driver on the LEFT, local -X, with eye, hip and door points that match ${ROOT}/docs/design/ASSETS.md and the vehicle dimensions), gear slots (two probes in the bed, camera in the cab, roof station).
+2. VehicleAero: sample ctx.Weather at nine or more points on the body once per tick (positions at panel groups, moving air minus the point's own velocity), per panel local incidence, stagnation and suction coefficients, separation on the lee side, shielding, ground effect under the floor that depends on ride height and yaw, cabin pressure when glass or doors are open; drag consistent with FrontalDrag at zero yaw. Lift, sliding and tipping must be emergent. Targets for an unladen harrow_1500 broadside: slides on wet pavement around 45 to 50 m/s, lifts the windward wheels and tips somewhere near 55 to 70 m/s (a static moment balance in a test is a good first check; publish side-force, lift and roll-moment coefficients versus yaw and compare them with published pickup and van crosswind data: side force coefficient near 1.0 to 1.4 at 90 degrees, lift 0.3 to 1.0 rising with yaw).
+3. VehicleDamage: Hit distributes energy to the parts near the point with thresholds by part and sharpness, hail by size and rate, debris through glass, doors and hood torn off when open in strong wind, punctures that deflate over seconds, a holed radiator that drains r.CoolantLevel over minutes, bent wheels, steering damage, electrics, broken lamps, light bar and roof station lost; events (VehiclePartDamaged, VehicleGlassBroken, TireFailed, EngineStopped, VehicleCollision) each with a correct CauseId so a review can walk from the vortex to the board to the windscreen; repair and itemised cost with the event that caused each line (prices of a used truck: windscreen 380, door 900, radiator 520 and so on). ScenarioOptions.VehicleDamage off means no lasting damage.
+4. Cabin: doors with inertia, detents and wind torque (a door on the lee side is snatched from the hand), tailgate, hood latch, wipers with real phase and speed (WiperPhase, WiperTime), rain and spray building GlassWater against wiping and speed, GlassFog from cabin humidity against defrost and open doors, dirt, lamps and battery drain with the engine off.
+5. Deployment for bulwark_6: checks speed, slope, surface, support under each anchor and time; lowering through r.RideOffset, skirts that seal (and let air under when lifted or on rough ground), four anchors as stiff limited springs whose hold depends on soil and moisture; anchors can pull out one by one; every refusal and failure has a plain-language reason; public API on a partial VehicleSystem in your own file: BeginDeploy(int id), Retract(int id), GetDeployment(int id).
+Tests: coefficients against yaw, wind from any side produces a mirrored result, wind and vehicle motion combine correctly, hit location maps to the right part, puncture and radiator consequences over time, door in wind, wiper phase continuity, deployment refusals and holding force, cost adds up, save and load equality.`
+
+phase('Build')
+const [d, b] = await parallel([
+  () => agent(common('v_dynamics') + dynamics, { label: 'vehicles:dynamics', phase: 'Build', schema: REPORT }),
+  () => agent(common('v_body') + body, { label: 'vehicles:body', phase: 'Build', schema: REPORT }),
+])
+
+phase('Prove')
+const proof = await agent(common('v_prove') + `Both halves are written (reports below). You are the test driver and now own the whole module. Make them one vehicle: compile, run all tests, fix what does not fit together. Then drive it like someone who has owned an old half-ton, with a scripted driver and plots of speed, pitch, roll, yaw rate, wheel loads and slip, and tune until it is right:
+- 0-100 km/h, 100-0 on every surface dry and wet, top speed, turning circle, steady-state lateral g and understeer, step steer, lift-off and power in a gravel bend, washboard and a dip at 25 m/s, a wet clay lane it can and cannot get through, parked on a slope for 60 s, 1.5 m landing, hitting a pole at 12 m/s.
+- Feel at 60 ticks with stepped thumb input: no twitch on centre, believable delay and weight, body roll about 4 to 5 degrees at 0.6 g, dive under braking, never a jitter in Body.Position at rest.
+- Wind: broadside sweep of steady and gusting wind for harrow_1500 dry, wet and gravel; calder_sedan; bulwark_6 parked, deployed, and deployed with one failed anchor (acceptance test 5): speeds at which each slides, lifts a wheel, tips, becomes airborne; wheel loads against wind speed. A sample gust front and a passing SimpleVortex from the doubles at 40, 60 and 80 m/s: watch the plan view of the path; nothing may be glued down or fly like paper.
+- Cost per tick for one and three vehicles (target under 0.25 ms for the pickup on this machine).
+Add the acceptance measurements as tests with sensible tolerances. If the real modules (WeatherSystem, VortexSystem, Terrain, CollisionWorld) exist and compile, also drive the pickup over the real district roads.
+DYNAMICS REPORT: ${JSON.stringify(d, null, 1)}
+BODY REPORT: ${JSON.stringify(b, null, 1)}`, { label: 'vehicles:prove', phase: 'Prove', schema: REPORT })
+
+phase('Critique')
+const critics = (await parallel([
+  ['physics', 'You are a vehicle dynamics and wind-loading specialist. Check the physics by independent calculation and by experiment: units and signs, tyre forces against the friction circle and load transfer, energy, handedness of every torque, roll centre and roll stiffness, brake and drive torque paths, hydroplaning, aerodynamic coefficients against published data, tipping threshold against a hand calculation, anchors. Look for hidden magic forces, clamps that cheat, and behaviour that would feel wrong on a touch screen. Write small experiments in your scratch folder.'],
+  ['robust', 'You are a simulation engineer who breaks things. Check determinism (same seed twice, different spawn order, save and load at many random ticks and compare byte for byte), garbage per tick, NaN and explosion under extreme input (90 m/s gusts, upside-down landing, wedged between two boxes, dropped from 30 m, wheel lost at speed, controls flipping every tick, null collaborators), contract compliance (every VehicleState and WheelState field meaningful, events with causes, PreviousBody, SlotItems), and whether the player and debris modules can use it as the contract says.'],
+].map(([k, role]) => () => agent(common(`v_crit_${k}`) + role + `
+You may read everything and write only in your own scratch folder. Do not fix the module; report.
+WHAT THE TEST DRIVER REPORTED: ${JSON.stringify(proof, null, 1)}`, { label: `vehicles:${k}`, phase: 'Critique', schema: CRITIQUE }).then(r => ({ reviewer: k, critique: r }))))).filter(Boolean)
+
+phase('Fix')
+const fixed = await agent(common('v_fix') + `You own the whole Vehicles module now. Two specialists attacked it (below). Reproduce each blocker and major problem, fix it at its cause, add a test that would have caught it, fix the cheap minor ones, and keep what they said to keep. Then run the full module suite and the wind and driving measurements again and report the final numbers. If ${ROOT}/tools/simcli exists the integrator has started and may be editing the same tree: re-read a file immediately before you change it and keep changes inside Simulation/Vehicles and Tests/EditMode/Vehicles.
+TEST DRIVER: ${JSON.stringify(proof, null, 1)}
+CRITICS: ${JSON.stringify(critics, null, 1)}`, { label: 'vehicles:fix', phase: 'Fix', schema: REPORT })
+return { dynamics: d, body: b, proof, critics, fixed }

@@ -1,0 +1,123 @@
+export const meta = {
+  name: 'prairie-static-effects-and-sound',
+  description: 'Rain, spray and glass water; dust, fire, arcs and lightning channels; and everything heard: built by three, reviewed, refined',
+  phases: [{ title: 'Build' }, { title: 'Review' }, { title: 'Refine' }],
+}
+
+const ROOT = '/home/user/blinkshot/prairie-static'
+const PS = `${ROOT}/unity/PrairieStatic/Assets/PrairieStatic`
+const SCRATCH = '/tmp/claude-0/s/995252868865/scratchpad'
+
+const REPORT = {
+  type: 'object',
+  properties: {
+    summary: { type: 'string' },
+    files: { type: 'array', items: { type: 'string' } },
+    how_to_run: { type: 'array', items: { type: 'string' }, description: 'Exact commands that reproduce the images, sound files and tests' },
+    images: { type: 'array', items: { type: 'string' }, description: 'Absolute paths worth looking at (pictures, spectrograms), each with a few words on what it shows' },
+    verified: { type: 'array', items: { type: 'string' } },
+    costs: { type: 'array', items: { type: 'string' }, description: 'Measured or counted: vertices, covered pixels, draws, voices, main-thread ms, memory, with the setup' },
+    api_notes: { type: 'array', items: { type: 'string' } },
+    not_done: { type: 'array', items: { type: 'string' }, description: 'Missing, weak or untested. Be frank.' },
+  },
+  required: ['summary', 'files', 'how_to_run', 'images', 'verified', 'costs', 'api_notes', 'not_done'],
+}
+const CRITIQUE = {
+  type: 'object',
+  properties: {
+    verdict: { type: 'string', description: 'Two or three honest sentences: would this pass in a premium 2026 release?' },
+    scores: { type: 'object', properties: { realism: { type: 'number' }, motion: { type: 'number' }, light: { type: 'number' }, sound: { type: 'number' }, technical: { type: 'number' } } },
+    problems: {
+      type: 'array', items: {
+        type: 'object',
+        properties: { severity: { type: 'string', enum: ['blocker', 'major', 'minor'] }, part: { type: 'string', enum: ['water', 'fire', 'sound', 'all'] }, where: { type: 'string' }, what: { type: 'string' }, fix: { type: 'string' } },
+        required: ['severity', 'part', 'where', 'what', 'fix'],
+      },
+    },
+    keep: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['verdict', 'scores', 'problems', 'keep'],
+}
+
+const common = (work, part) => `You are on the PRAIRIE STATIC team: a premium storm-chasing game, Unity 6.3 LTS + URP 17.3, target Samsung Galaxy S25. The owner's first priorities are AAA visual quality, realistic tornado movement, atmospheric simulation and environmental destruction. There is no Unity licence on this machine, so a small stand-in engine ("the runner", ${ROOT}/tools/runner) runs the same C# and HLSL headless on a software GPU. Its renderer is being finished right now; expect its first pictures while you work.
+
+READ FIRST, in full: ${ROOT}/docs/design/PRESENTATION.md, ${ROOT}/docs/design/GAME.md, ${ROOT}/docs/design/ASSETS.md, ${PS}/Game/Core/*.cs, ${PS}/Game/Rendering/*.cs, ${PS}/Simulation/Contract/{Atmosphere,Hazards,Events,Vehicles,Session,Structures,World,SimContext,MathTypes}.cs. For feel: the opening and sections 03, 04, 06, 08, 10, 11 and 14 of ${ROOT}/docs/PRODUCTION_SPEC.txt.
+
+GROUND RULES
+- More than twenty people share this tree and this machine (4 cores, 15 GB RAM), and it is busy. Write code first; when the one-minute load in \`uptime\` is above 16, put off renders. One heavy command at a time, near a minute each, LP_NUM_THREADS=2 for software rendering, small sizes (640x296) while iterating.
+- Touch only the files your task names. Never use git to change files, never commit, never delete what you did not make. Private scratch: ${SCRATCH}/${work}.
+- Do not design the whole thing in your head: get a rough version of every part running, then improve what the pictures (or spectrograms) show. Write at most about 250 lines per command.
+- Compile check against the real Unity assemblies: cd ${SCRATCH}/viewcheck && dotnet build ViewCheck.csproj -p:Work=${SCRATCH}/${work}/vc -p:P1=${part} [-p:Sim=1] -nologo -v q (leave out Sim=1 when a half-written simulation module does not compile). C# 9, only the engine API listed in PRESENTATION.md: no ParticleSystem, no VFX graph, no coroutines, no async, no LINQ or closures per frame, no garbage in steady state.
+- Views read the simulation in Build, OnEvent and Frame only and never change it. Every lasting visual or sound must follow from state alone (a loaded save brings no events); events only start one-shots. Pausing freezes everything that belongs to the world: animate with FrameInfo.Time and SimDt.
+- Shaders: vertex and fragment only, no compute, no geometry stage, no structured buffers. Check with the glslangValidator HLSL front end (-D -V -S vert|frag -e <entry>), then spirv-cross --version 320 --es; DXC does not work here. Shared includes in ${PS}/Shaders/Include: PsCore, PrairieAir (PsAirlight for transparent things, PsSky, PsIrradiance, PsCloudShadow), PrairieLighting (PsShade, PsShadePuff, PsLocalLights, PsFlashes, PsWet), PrairieWind, SurfaceGlass (drops and cracks). A Python bench that draws with these shaders on this machine already exists: ${SCRATCH}/l_frame/{glh,stage,post}.py (copy it to your folder and adapt, do not edit theirs).
+- Sheets for effects come from the materials artist (${PS}/Resources/Textures/fx_*, in progress in ${SCRATCH}/f_land and ${ROOT}/tools/assetpipe/materials), sounds from the sound designer (${PS}/Resources/Audio with a manifest, ${ROOT}/docs/design/SOUND.md, scripts in ${ROOT}/tools/assetpipe/audio, work in ${SCRATCH}/f_sound). Use final names; if something is missing, fall back quietly and list it.
+- A colleague is writing ${ROOT}/tools/runner/GameHost, which will run the whole game headless with a list of camera shots. Your own lab in ${ROOT}/tools/runner/Labs/ should stay small and share as much as possible with it.
+- Flashes: GameSettings.FlashIntensity scales every bright pulse and ReducedMotion removes flicker; at no setting may the full screen flash more than three times a second.
+- Look at every image with the Read tool and be hard on yourself. No photographs are available offline: judge against what you know of storm-chase footage. Report honestly.
+
+Three people work at once:
+- WATER owns ${PS}/Game/Effects/Water*, Rain*, Hail*, Glass*, Spray*, shaders ${PS}/Shaders/{Rain*,Splash*,Spray*,GlassWater*}.shader, lab ${ROOT}/tools/runner/Labs/Water/. View: class PrairieStatic.Game.Effects.WeatherEffects (Order 50).
+- FIRE owns ${PS}/Game/Effects/Particle*, Dust*, Fire*, Spark*, Bolt*, shaders ${PS}/Shaders/{Particle*,Fire*,Bolt*}.shader, lab ${ROOT}/tools/runner/Labs/Particles/. View: class PrairieStatic.Game.Effects.ParticleEffects (Order 52).
+- SOUND owns ${PS}/Game/Audio/, lab ${ROOT}/tools/runner/Labs/Sound/. View: class PrairieStatic.Game.Audio.AudioDirector (IPersistentView and ISoundBus, Order 100).
+Tests go to ${PS}/Tests/PlayMode/{Effects,Audio}/ (plain NUnit). When your view compiles, change its entry in ${PS}/Game/App/GameViews.cs to the real class name (effects becomes the two entries above), nothing else in that file.
+
+`
+
+const water = `YOUR PART: WATER. Rain, hail, splashes, spray and everything wet on glass.
+
+1. Rain near the camera: streaks as instanced or vertex-id geometry in a box that wraps round the camera and moves with it, density, drop size, fall speed and slant from SampleAtmosphere at the camera and 40 m ahead (wind shear with height in the box), length from exposure time and relative speed: at 25 m/s driving speed rain comes at you, from the side in the outflow, nearly level at 45 m/s. Streaks refract: bright against dark ground, dark against bright sky, lit by headlamps, lightning and the amber slot. No visible repetition, no billboard flicker, none inside a cab, under a roof or under the elevator's drive shed (use shelter queries). Farther rain is the storm renderer's volume; the two must join without a seam in density. Sheets of rain moving across the road in gusts. Mist torn off roofs and road crowns in strong wind.
+2. Hail: real sizes from the sample, fast, white and hard, bounces and rolls on road, hood and roof, lies and melts in the grass; clatter events for the sound through ISoundBus only when you know something the audio does not.
+3. Splashes and rings: crowns on asphalt, hood and water, denser with rate; drips from eaves and mirrors of near things; runoff sheets on the road by slope; puddle rings are in PsWet already.
+4. Tyre spray: from the wheels' WaterDepth, speed and load; a fan off each wheel, mist behind the truck, a bow wave at the flooded crossing, a wall of water from an oncoming truck. Mud clods and gravel where Surface says.
+5. Windshield, seen from the seat for most of the game, so spend the effort here: a material that replaces the windshield and rear glass of the vehicle the camera is in (IVehicleModels.Pane). Drops that land, merge, wait, then run along gravity plus airflow (up and outward from about 25 m/s), leaving tracks; wiper blades that sweep the true arc of the model's wipers by WiperPhase, leave arcs, a film with streaks, a smear of dirt and bug marks where they do not reach; GlassWater, GlassDirt and GlassFog from the vehicle state; fog clears from the defroster vents upward; cracks from damage, a hole when it is gone (then rain and wind come in); drops as small lenses that refract the scene behind them (sample the opaque colour if the frame offers it, otherwise the panorama) and glow with headlamps and lightning. Simulate drops in a small texture ping-pong, or analytically by cell with hashed histories; choose by looks and cost. Side windows use the shared Glass shader with wetness from the rain that really hits them.
+6. Lens: drops and a wipe on the handheld camera's viewfinder, on probe and tower feeds, and a few on the chase camera in heavy rain (off with ReducedMotion).
+Budget at High: rain and splashes 0.8 ms GPU at 1560x722 on an Adreno 830 (keep covered pixels under 1.2 screens in total), windshield under 90 ALU per pixel, 0.25 ms main thread. Rain must stay equally visible at every quality level.
+Proof: driving views through light, moderate and torrential rain, at 0, 15 and 30 m/s, in side wind; the front edge of the core approaching over the wheat; hail on the hood; the flooded crossing; windshield strips with wipers off, slow and fast, at night against oncoming lamps, with the bright slot behind; the same three seconds at 30 and 60 frames per second.`
+
+const fire = `YOUR PART: FIRE. Dust, litter, smoke, flame, embers, sparks, power arcs, and lightning channels with their light.
+
+1. A particle core: fixed pools in flat arrays, stepped by the real wind (cached SampleAtmosphere on a coarse grid round the camera, plus the vortex's own field near a tornado, so that dust and leaves spiral in and rise), quads and small meshes from one dynamic vertex buffer per material, sorted only where needed, soft against depth, lit with PsShadePuff (sun through the puff, sky, lamps, flashes). Big puffs are few, soft, and faded near the camera; overdraw is the enemy. Deterministic from event ids and seeds, so a reloaded save looks the same.
+2. Ground: dust rolled up by wheels from slip, speed, load and SurfaceType (a long hanging plume behind a car on dry gravel, drifting with the wind; none in the wet); blowing dust sheets and streamers low over dry fields ahead of the gust front, thickening with wind; straw, chaff, leaves, paper and plastic in gusts; grass and stalks torn up near the vortex. What the storm renderer draws as the tornado's dust cloud is its own: yours is the near, readable detail in front of it, matched in colour and direction.
+3. Destruction: from events and component changes: plaster and insulation from a torn wall, splinters, shingle granules, brick dust, glass glitter, a door's slam, tree leaves stripped in a cloud, soil fountains where a heavy piece lands, steam and coolant from a broken radiator, tyre smoke in a skid.
+4. Electricity: arcs where a span touches or breaks: blue-white, hissing flicker by ArcUntil with the light field, molten drops that fall, bounce and die, a smoke wisp; transformer blow as a blue-green dome of light seen from kilometres, then sparks; power flashes on the horizon under the storm at night, which spotters look for. At most three pulses a second.
+5. Fire: every FireNode by its state, HeatRelease and FlameHeight: flames that lick and tear with the wind (flipbook blended with motion, shaped by procedural noise, never a repeating card), glowing fuel bed, smoke column with the right lean and colour (black over tar and tyres, white and yellowish over wet straw, brown over crop), heat shimmer if cheap, embers from IFire.Embers with trails, light through LightField that breathes instead of flickering randomly, a grass fire line that runs with the wind, a roof fire seen first as smoke from the eaves, smouldering stubs afterwards, steam where hoses hit. Rain knocks it down.
+6. Lightning channel: ILightning.BuildChannel gives the geometry and Brightness the time course. Draw channels as thin, blindingly bright, anti-aliased strips (core about 3 to 6 cm wide, never under 1.3 pixels, brightness carries distance), a glow that comes from bloom and from air (rain and cloud in front hide or spread it), stepped leader hint, return strokes along the same path with continuing current, branches only in the first stroke, crawlers under the anvil lit in sequence. Light from SubmitFlash at the channel, shaped as in the contract, so the ground, the truck and the cloud react in the same frame. The storm renderer lights the cloud itself from the same flashes.
+Budget at High: 1.2 ms GPU at 1560x722 (covered pixels under 1.5 screens in total in the worst dust), 0.5 ms main thread for 4,500 particles, 12 draws.
+Proof: a car on dry gravel at 25 m/s from behind, from the side and from the chase camera; the gust front reaching a dry field; litter round a tornado at 300 m; the shed panel tearing off with dust; an arc on a swinging span at dusk and at night; a transformer on the horizon; the barn from first smoke to collapse in eight pictures with wind; a grass fire at dusk; four strokes: 500 m, 3 km, 12 km behind rain, a crawler overhead; timing with every pool full.`
+
+const sound = `YOUR PART: SOUND. The AudioDirector: everything the player hears, driven by the simulation, in mix logic you write yourself. The clips, their loudness, loop points and the designer's intentions are in the manifest and SOUND.md. The runner's audio side is in ${ROOT}/tools/runner/Audio (AudioSource, AudioLowPassFilter, AudioReverb or whatever subset it offers; read it and stay inside it and inside real Unity's audio API).
+
+1. Voices: a pool of 48 AudioSources, priorities, stealing without clicks, one-shots with travel time of sound (340 m/s: thunder, an arc two spans away, a barn failing across the field), distance curves for open plains, air absorption as a low-pass by distance and humidity, one ground reflection, wind that carries or shears sound away (upwind is quiet), cab and building muffling by openness, no Doppler except for fast passes.
+2. Beds: wind in the open at the listener by speed and gustiness with gusts you can feel coming through the wheat, wind through trees, wires, fence, eaves and the bridge truss when near, wind round the cab (by relative wind angle and speed, whistle from the door seal, buffeting on an open or broken window), rain on whatever is overhead (glass, tin, wood, open ground, umbrella of nothing), hail on metal, inside a building as it loads up: creaks that rise with the real load ratio of its connections, then nails, then failure.
+3. Tornado: far a low broadband murmur you doubt, then a layered roar with the real distance, strength and dust, delayed by travel, swelling and dying as it turns; suction vortices pass as distinct surges; debris grind; the inflow at your back. Sub-bass written so that phone speakers still tell the story: energy at 120 to 400 Hz, amplitude movement, not just rumble. Close to it the mix narrows and the world goes quiet behind the roar.
+4. Thunder by ILightning.ThunderDelay: crack, tearing, roll by geometry of the channel; one flash, one sound, its own length. A close strike makes the ears duck.
+5. Truck: engine from rpm loops cross-faded by EngineRpm and load with inertia, start, stall, limp after a radiator loss, intake inside and exhaust outside, transmission whine, tyres by surface, speed, slip and water, gravel pinging in the wheel wells, suspension thumps from real compression speed, rattles that grow with damage and washboard, brakes, doors, wipers, relay clicks, horn, seat belt chime of its own.
+6. Radio and people: RadioMessage by VoiceKey through a small speaker in the cab (from the handset when outside), queue by priority, squelch, static that rises with range, blocked relay and nearby flashes; weather dips a little under speech, never the other way round; footsteps come from the people view; breathing under effort.
+7. Place: insects and meadowlarks that thin out as the storm nears, a distant dog, windmill, bridge hum, grain dryer until the power fails, diner sign, sirens of Tolliver turning slowly in the wind with echoes; silence is an instrument: the light wind before the inflow drops.
+8. Mix: five sliders, night-safe loudness, headroom so that nothing clips, a limiter you write by gain computation from known levels, mono option, focus loss and calls, captions for everything a deaf player must know (warnings, siren, breaking glass, close thunder with its bearing, the roar with its bearing, a radio message in full), each once, not spammed. On the title page a quiet version of the living district.
+9. A lab that renders the mix offline to WAV for a scripted scene (approach on gravel, wind rises, siren, core, a near pass at 400 m, a close strike, panel tears off, silence afterwards) using the runner's mixer or a small Python mixer that reproduces your gain logic from a log of voice commands, with spectrogram, loudness curve (short-term LUFS) and a list of every voice over time. You cannot listen, so measure: clipping, clicks at starts and seams, masking of speech, voice count, delay against distance, level against distance.
+Budget: 0.4 ms main thread, 48 voices, no garbage, under 30 MB decoded with long beds streamed or compressed in memory.`
+
+phase('Build')
+const parts = [['water', water, 'Effects'], ['fire', fire, 'Effects'], ['sound', sound, 'Audio']]
+const first = await parallel(parts.map(([k, brief, folder]) => () => agent(common('e_' + k, folder) + brief, { label: `effects:${k}`, phase: 'Build', schema: REPORT })))
+
+phase('Review')
+const reports = parts.map(([k], i) => `${k.toUpperCase()} REPORT: ${JSON.stringify(first[i], null, 1)}`).join('\n')
+const eyes = [
+  ['senses', `You have been effects supervisor on disaster films, have chased storms for years, and mix sound for games. Judge pictures as if someone claimed they were frames of footage, motion from strips, and sound from spectrograms, loudness curves and the logic in the code. Rain that looks like rain at speed, water on glass, dust with weight, fire that belongs to its fuel and wind, lightning that hurts to look at, the order in which the senses learn that something is coming. Name what gives it away and how to fix it.`],
+  ['engine', `You are a rendering and audio engineer who ships on phones. Read all of this code and run it: overdraw and fill (count covered pixels), buffer updates, draws, depth softness, sorting, transparency order against storm composite and glass, NaN and infinities, pools that overflow, frame-rate dependence (compare 30 and 120 frames per second), pause and time jumps, state after loading a save, two sessions in a row, garbage, main-thread time, flash safety (three per second), Unity compatibility (instancing, constant buffers, keywords, Vulkan and GLES 3.2, AudioSource behaviour that differs from the runner), clicks and voice leaks, sound travel time. Measure instead of guessing.`],
+]
+const notes = (await parallel(eyes.map(([k, role]) => () => agent(common('e_' + k, 'Effects') + role + `
+
+You may read everything and write only in your own scratch folder. Re-render with the labs where you need other views. Give a precise, prioritised critique; 3 of 5 means shippable in an ordinary game, 5 means indistinguishable from good footage. Mark each problem with the part it belongs to.
+${reports}`, { label: `effects:${k}`, phase: 'Review', schema: CRITIQUE }).then(r => ({ reviewer: k, critique: r }))))).filter(Boolean)
+
+phase('Refine')
+const second = await parallel(parts.map(([k, brief, folder], i) => () => agent(common('e_' + k, folder) + brief + `
+
+A colleague built the first version of your part and two specialists reviewed all three. You own this part now (${k}). Read the code before you change it, reproduce the results, fix every blocker and major problem of your part and as many minor ones as you can, and do not lose what they said to keep. The other parts are being refined at the same moment. At least five rounds of looking at results. If the real simulation, the GameHost, the runner or new assets have landed meanwhile, switch to them and make it right in the real game.
+YOUR PART SO FAR: ${JSON.stringify(first[i], null, 1)}
+THE OTHERS: ${JSON.stringify(first.map((r, j) => j === i || !r ? null : { part: parts[j][0], summary: r.summary, api_notes: r.api_notes, not_done: r.not_done }).filter(Boolean), null, 1)}
+REVIEWS: ${JSON.stringify(notes, null, 1)}`, { label: `effects:${k}:refine`, phase: 'Refine', schema: REPORT })))
+return { parts: parts.map(([k], i) => ({ part: k, first: first[i], second: second[i] })), notes }

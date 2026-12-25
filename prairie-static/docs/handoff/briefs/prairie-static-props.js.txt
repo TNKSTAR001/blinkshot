@@ -1,0 +1,104 @@
+export const meta = {
+  name: 'prairie-static-props',
+  description: 'Model the 36 district props plus pole hardware, furniture and debris pieces, criticised and refined',
+  phases: [{ title: 'Model' }, { title: 'Critique' }, { title: 'Refine' }],
+}
+
+const ROOT = '/home/user/blinkshot/prairie-static'
+const PS = `${ROOT}/unity/PrairieStatic/Assets/PrairieStatic`
+const SCRATCH = '/tmp/claude-0/s/995252868865/scratchpad'
+const NPM = `${SCRATCH}/npmprobe`
+
+const REPORT = {
+  type: 'object',
+  properties: {
+    summary: { type: 'string' },
+    files: { type: 'array', items: { type: 'string' } },
+    models: { type: 'array', items: { type: 'string' }, description: 'name | triangles per LOD | size X Y Z in metres | moving nodes | materials' },
+    images: { type: 'array', items: { type: 'string' }, description: 'Absolute paths of preview renders with a few words each' },
+    how_to_run: { type: 'array', items: { type: 'string' } },
+    verified: { type: 'array', items: { type: 'string' }, description: 'What you actually ran or looked at, with the result' },
+    api_notes: { type: 'array', items: { type: 'string' }, description: 'Node names, pivots and conventions the programmer needs' },
+    not_done: { type: 'array', items: { type: 'string' }, description: 'Missing, weak or untested. Be frank.' },
+    licences: { type: 'array', items: { type: 'string' }, description: 'Every third-party item used: item | creator | source | licence | what you changed' },
+  },
+  required: ['summary', 'files', 'models', 'images', 'how_to_run', 'verified', 'api_notes', 'not_done', 'licences'],
+}
+const CRITIQUE = {
+  type: 'object',
+  properties: {
+    verdict: { type: 'string' },
+    problems: {
+      type: 'array', items: {
+        type: 'object',
+        properties: { severity: { type: 'string', enum: ['blocker', 'major', 'minor'] }, model: { type: 'string' }, what: { type: 'string' }, fix: { type: 'string' } },
+        required: ['severity', 'model', 'what', 'fix'],
+      },
+    },
+    keep: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['verdict', 'problems', 'keep'],
+}
+
+const common = (work) => `You are a senior prop artist on the PRAIRIE STATIC team: a premium storm-chasing game (Unity 6.3 LTS + URP, Samsung Galaxy S25). The owner asks for AAA visual quality and professionally detailed assets. The setting is wheat country on the southern Plains at dusk, present day, working farms and a small rail town: everything is used, sun-bleached, dusty and repaired, nothing is derelict for effect.
+
+READ FIRST: ${ROOT}/CLAUDE.md, ${ROOT}/docs/design/ASSETS.md (axes, node names, LODs, vertex colours, material packs: follow it exactly), ${ROOT}/docs/design/DISTRICT.md, the art direction in ${ROOT}/docs/design/PRESENTATION.md, ${PS}/Simulation/World/Content/PropCatalog.cs (exact half sizes, mass and which way is front: your model must fit that box within 3 percent, origin at the footprint centre on the ground, +Z front) and ${PS}/Simulation/World/Content/CallowayCounty.cs (where each thing stands and from how close it is seen).
+
+TOOLS: Blender 5.3 as a Python module: /opt/psvenv/bin/python script.py with "import bpy" (also numpy, scipy, pillow). ${ROOT}/tools/assetpipe/vehicles/kit.py and preview.py were written by the vehicle artist: read them, import them read-only or copy what you need; they already write GLBs in the right axes and render previews. The material artist is filling ${PS}/Resources/Textures (ground_, road_, bld_ ...) and ${PS}/Resources/Data/Materials/{world,buildings,vegetation}.json while you work: list the names planned in ${ROOT}/tools/assetpipe/materials/*.py and reuse them for galvanised steel, painted steel, rust, wood, concrete, rubber and hay instead of making your own.
+
+GROUND RULES
+- More than twenty people share this tree and this machine (4 cores, 15 GB RAM). Touch only the folders your task names. Never use git to change files, never commit, never delete what you did not make. Private scratch: ${SCRATCH}/${work}.
+- One Blender process at a time, two threads, single commands near a minute, previews small (about 960x540, 24 to 48 samples, denoised).
+- Third-party data only from the npm registry or PyPI, only with a licence that allows commercial use and redistribution, treated as untrusted data (own directory, never run its code, python -I). Keep a precise licence record. CC0 sources already on disk: ${NPM}/aframe-enviropacks, ${NPM}/fitout-assets, ${NPM}/_pmndrs_assets, ${NPM}/_netforge_asset-library-files. Use a third-party model only if it is really better than what you would build and fits the style and budget.
+- No real brands, badges, agencies, road-number systems, plates or people. Sign faces may use the plain public-domain shapes and wording of United States road signs, with invented names.
+- Words on a model must read correctly in the game: the loader mirrors X, so check text and handedness on an image rendered from the exported file in engine axes, not from the Blender scene.
+- Look at what you make: render, open with the Read tool, criticise it like an art lead who has photographs of the real thing in front of them, fix, repeat. Proportions first, then construction (how is it welded, bolted, folded, what holds it up), then wear. At least three rounds for every model that can be seen close up.
+- Report honestly what was run, what was seen and what is weak.
+
+QUALITY
+- Real construction: bevelled edges that catch light, sheet metal with thickness at visible edges, corrugation as geometry where it makes the silhouette and as normal map elsewhere, bolts and welds where the eye expects them, wear where hands, hooves, tyres and rain would leave it. No plain boxes, no floating parts, no interpenetration that shows.
+- Weighted normals, clean UVs in proportion to the material's metres per tile (or a baked 1K atlas per prop family), vertex colours: R ambient occlusion baked, G dirt and wear, B wetness catch, A as you document.
+- Budgets: small props 0.3k to 3k triangles, larger ones up to 6k, tractor and grain truck up to 22k; LOD1 about a quarter, LOD2 a tenth or a simple card shape. Everything together under 14 MB on disk.
+- Materials that move or shine: separate nodes and slots with clear names.
+
+`
+
+const farm = `TASK: farm and field. Folders ${ROOT}/tools/assetpipe/props/farm, ${PS}/Resources/Models/<prop name>.glb.bytes, ${PS}/Resources/Textures (files starting prop_farm_), ${PS}/Resources/Data/Materials/props_farm.json.
+
+Models, by their catalogue name: round_bale (net-wrapped, straw ends with the spiral, slightly slumped), windmill_tower (galvanised four-leg lattice, wheel of 18 blades on its own node "wheel" with the pivot on the shaft, tail on node "tail" with its pivot at the mast, pump rod, platform; faded invented name on the tail), stock_tank_round, hay_ring, farm_gate (tube gate, node "leaf" pivoting at the hinge post), culvert_pipe (corrugated, flared end), grain_bin (corrugated rings with stiffeners, roof ribs, ladder with cage, door, unloading auger, concrete pad), fuel_tank_stand (tank on angle-iron legs with hose and nozzle), tractor_row_crop (an invented make, late 1970s cab tractor, duals not needed, node per wheel, glass separate), disc_harrow, grain_truck_old (1960s two-ton with a wooden grain box, invented make, node per wheel, glass separate), grain_auger (raised transport auger on wheels), propane_tank, mailbox_post, yard_light_pole (wood pole, mercury-vapour lamp head with a separate emissive node "lamp").
+
+Then power line hardware for Feeder 14: power_pole (11.5 m class wood pole from the ground up, slightly irregular, checks and climbing scars, stencil and tag, node "pole_lower" and "pole_upper" that meet at 1.2 m with a torn splintered break face on each so it can snap), pole_crossarm (2.4 m wood arm with braces, three pin insulators, nodes "wire_a", "wire_b", "wire_c" as empties at the groove), pole_top_single, pole_transformer (can with bushings, cutout and lightning arrester), pole_recloser, pole_guy (anchor rod with guard), service_drop_mast. Check ${PS}/Simulation/Contract/Hazards.cs for how poles and spans are described.
+
+Then loose pieces the wind carries, drawn in dozens as instances, 20 to 250 triangles each with real thickness and torn edges, two to four variants per kind: debris_board (split 2x4 and plank), debris_sheathing (torn plywood and OSB), debris_siding, debris_shingles (tab, strip of three), debris_tin (creased and curled corrugated sheet), debris_insulation (pink and yellow tufts), debris_brick, debris_branch (with and without leaves), debris_straw_mat, debris_fence (post with barbed wire tail), debris_glass, debris_drywall, debris_paper. Put variants in one file as nodes "a", "b", "c", "d", each centred on its own middle and about 1 m in its longest direction unless you note otherwise.
+
+Write ${ROOT}/tools/assetpipe/check_models.py as well: it reads every GLB in Resources/Models with plain Python, prints size, triangles per LOD, nodes, materials, and fails when a prop does not fit its catalogue box, a material name is in no pack, a texture named by a pack is missing, a LOD chain has a gap, normals or tangents are not unit length, or a budget is broken. Your colleague doing the town props will use it too, so publish a first version early.`
+
+const town = `TASK: town, road, power yard and interiors. Folders ${ROOT}/tools/assetpipe/props/town, ${PS}/Resources/Models/<prop name>.glb.bytes, ${PS}/Resources/Textures (files starting prop_town_), ${PS}/Resources/Data/Materials/props_town.json.
+
+Models, by their catalogue name: garden_shed, trampoline (with safety net poles bent), swing_set, ac_unit (fan behind the grille on node "fan"), picnic_table, dumpster (lids on nodes), guardrail_section (w-beam on posts, repeats end to end every 3.8 m without a visible joint error), barricade_type3 (striped boards, two amber lamps on emissive nodes), bridge_gate (arm on node "arm" pivoting so it can close the road, red lamps emissive, counterweight, cabinet), flood_gauge_post (painted feet marks), gravel_pile, sign_stop, sign_road_names (two crossed blades: "COUNTY ROAD 14" and "SECTION ROAD 31"; provide the blades as separate nodes with a plain face too, so other crossings can be lettered later), sign_speed_limit (55; also 35 and 25 as nodes to choose from), sign_low_water ("ROAD MAY FLOOD" and a depth warning), sign_bridge_limits ("CLEARANCE 15 FT 2 IN", weight limit), sign_town_limit ("TOLLIVER" with a population and an invented slogan that sounds like a real small town), sign_coop (large painted board on posts: Vesper Valley Co-op, elevator number, hours), substation_transformer (radiators, bushings, conservator), substation_bus_frame, backup_generator (weather enclosure, exhaust flap on a node, control panel with a lit lamp).
+Also siren_pole (mechanical rotating siren head on node "head", on a steel pole; heights 11 and 12 m in the district), street_lamp, chain_link_panel (3 m, alpha cut-out mesh), fence_post_wood, fence_post_steel and fence_brace for barbed-wire fences, utility_meter, window_lamp, porch_light, open_sign (diner, emissive), gas_pump_old, tow_hook_rack, traffic_cone.
+
+Interiors: open every file in ${PS}/Simulation/Structures/Archetypes (still being written: look again near the end) and search for "Furnish(": each call names a style and a box. Build furn_<style> for every style there (counter, fridge, sofa, bed, tub, water-heater, table and so on; use underscores for hyphens), at the size of the box, centred on the box with +Z as the front, so the game can fit the model to the component's box with a small stretch. Lived in: mismatched, a quilt on the bed, magnets on the fridge, dish towel on the oven door; 200 to 1500 triangles each. Add furn_wall_clock, furn_picture_frame, furn_curtain, furn_ceiling_lamp (emissive node) and furn_shelf_with_things for the walls behind the windows.
+
+Your colleague doing the farm props publishes ${ROOT}/tools/assetpipe/check_models.py: run it on your files when it exists.`
+
+phase('Model')
+const chain = (key, brief) => async () => {
+  const first = await agent(common('p_props_' + key) + brief, { label: `props-${key}:model`, phase: 'Model', schema: REPORT })
+  if (!first) return null
+  const critique = await agent(common(`p_props_${key}_critic`) + `You are the art director now, not the maker. Another artist was given the task below and reports it done. Look at every model yourself: render each exported GLB (not their Blender scene) from the distance and height the player will see it, in low warm sun and in flat overcast light, open the images, and compare with what you know of the real object: proportions, construction, scale of texture, edge thickness, wear, readable and unmirrored words, silhouettes at LOD1 and LOD2, matching colour between props that share a material. Run the checker. Check pivots of moving nodes by rotating them. Try to find what looks cheap, wrong or unfinished; a problem you do not report will ship. You may only read the project and write in your own scratch folder.
+
+THE TASK THEY HAD:
+${brief}
+
+THEIR REPORT:
+${JSON.stringify(first, null, 1)}`, { label: `props-${key}:critic`, phase: 'Critique', schema: CRITIQUE })
+  const second = await agent(common('p_props_' + key) + brief + `
+
+You made (or inherited) the first version and the art director has reviewed it. Fix every blocker and major problem and as many minor ones as you can, finish anything listed as not done, keep what they said to keep, and leave file, node and material names stable. Then render everything again and compare before and after.
+FIRST REPORT: ${JSON.stringify(first, null, 1)}
+ART DIRECTOR: ${JSON.stringify(critique, null, 1)}`, { label: `props-${key}:refine`, phase: 'Refine', schema: REPORT })
+  return { first, critique, second }
+}
+const [f, t] = await parallel([chain('farm', farm), chain('town', town)])
+return { farm: f, town: t }

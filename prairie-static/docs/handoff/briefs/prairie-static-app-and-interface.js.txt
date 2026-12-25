@@ -1,0 +1,102 @@
+export const meta = {
+  name: 'prairie-static-app-and-interface',
+  description: 'Application shell and the complete interface, each built, reviewed by specialists and refined',
+  phases: [{ title: 'Build' }, { title: 'Review' }, { title: 'Refine' }],
+}
+
+const ROOT = '/home/user/blinkshot/prairie-static'
+const PS = `${ROOT}/unity/PrairieStatic/Assets/PrairieStatic`
+const SCRATCH = '/tmp/claude-0/s/995252868865/scratchpad'
+
+const REPORT = {
+  type: 'object',
+  properties: {
+    summary: { type: 'string' },
+    files: { type: 'array', items: { type: 'string' } },
+    how_to_run: { type: 'array', items: { type: 'string' } },
+    images: { type: 'array', items: { type: 'string' }, description: 'Absolute paths with a few words each' },
+    verified: { type: 'array', items: { type: 'string' }, description: 'What was actually run or looked at, with results' },
+    api_notes: { type: 'array', items: { type: 'string' } },
+    contract_changes: { type: 'array', items: { type: 'string' } },
+    not_done: { type: 'array', items: { type: 'string' }, description: 'Missing, weak or untested. Be frank.' },
+  },
+  required: ['summary', 'files', 'how_to_run', 'images', 'verified', 'api_notes', 'contract_changes', 'not_done'],
+}
+const CRITIQUE = {
+  type: 'object',
+  properties: {
+    verdict: { type: 'string' },
+    problems: {
+      type: 'array', items: {
+        type: 'object',
+        properties: { severity: { type: 'string', enum: ['blocker', 'major', 'minor'] }, where: { type: 'string' }, what: { type: 'string' }, fix: { type: 'string' } },
+        required: ['severity', 'where', 'what', 'fix'],
+      },
+    },
+    keep: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['verdict', 'problems', 'keep'],
+}
+
+const common = (work) => `You are on the PRAIRIE STATIC team: a premium storm-chasing game, Unity 6.3 LTS + URP 17.3, target Samsung Galaxy S25. There is no Unity licence on this machine, so a small stand-in engine ("the runner", ${ROOT}/tools/runner) runs the same C# and HLSL headless and in a preview APK. Its parts are being written right now by colleagues: core shim and renderer in UnityShim, Gles, Pipeline, ShaderBaker, Headless; interface, text, input, audio and Android host in UnityShimUi, Audio, Android.
+
+READ FIRST: ${ROOT}/CLAUDE.md, ${ROOT}/docs/ARCHITECTURE.md, ${ROOT}/docs/design/PRESENTATION.md, ${ROOT}/docs/design/GAME.md, ${ROOT}/docs/design/DISTRICT.md, the sections of ${ROOT}/docs/PRODUCTION_SPEC.txt that concern you, every file in ${PS}/Game/Core/ and ${PS}/Game/Platform/, and the simulation contract in ${PS}/Simulation/Contract/. The simulation modules (${PS}/Simulation/*) are being finished by other people; the Session module (SimWorld, SaveStore, Career, CharacterCatalog, RadioScript, Scenarios, ScriptedDriver) will appear within the next hour or two. Until something exists, code against the contract and small fakes in your scratch folder, then switch.
+
+GROUND RULES
+- About nineteen people share this tree and this machine (4 cores, 15 GB RAM). Touch only the folders your task names. Never use git to change files, never commit, never delete what you did not make.
+- Private scratch: ${SCRATCH}/${work}. Keep commands near a minute, one build at a time, LP_NUM_THREADS=2 for software rendering.
+- C# 9 only, within the engine API list in PRESENTATION.md so that it runs in both hosts. No LINQ, closures or string building per frame; no garbage in steady state. Compile against the real Unity assemblies too: /opt/unity-ref/opt/unity/Editor/Data/Managed/UnityEngine/*.dll, and UnityEngine.UI / Unity.TextMeshPro from /opt/unity-ref/opt/unity/Editor/Data/Resources/PackageManager/ProjectTemplates/libcache/com.unity.template.3d-cross-platform-17.0.14/ScriptAssemblies.
+- Do not open or copy Unity package source.
+- The words in the game are read by players: plain, short, warm, dry Plains voice; no jargon without an explanation one tap away; no exclamation marks, no filler. Everything about alerts is fictional.
+- Look at every image you make with the Read tool and be hard on it. Report honestly, including what could not be run.
+
+`
+
+const app = `TASK: the application shell. You own ${PS}/Game/App/, ${PS}/Tests/PlayMode/App/, ${ROOT}/tools/runner/Game/ (a library project compiling Simulation + Game against the shim, shared by the headless and Android hosts) and ${ROOT}/tools/runner/GameHost/ (a console host that opens the game headless from LaunchOptions). Your brief is "Application" in GAME.md, plus "How a frame runs"; meet all of it.
+
+Details
+- GameViews: one file listing every view factory in order. Views are being written by others (StormRenderer in Game/Rendering/Storm, FrameLighting in Game/Rendering/Frame, the interface in Game/Ui, later land, structures, actors, effects, audio); the application must run with any subset, including none, and say in the log which are absent. Until real views exist, build a plain debug view (terrain grid, boxes for structures, truck and people, a line for each vortex) so that the whole flow can be exercised; keep it available behind the developer overlay.
+- Simulation cost is about 3 to 6 ms per tick on the phone, so the worker option matters. Prove with a test that worker and inline modes give the same event log, saves and tracks, and that no view can observe a half-advanced world.
+- Never lose a player's progress: save on pause within the time Android allows, write through SaveStore, survive a kill at any moment, and show plain words when a save had to be repaired.
+- LaunchOptions as JSON and command line. GameHost must support: run a whole chase with the scripted driver and a decision, print the event summary, save PNG shots at given simulation times from given cameras with or without interface, cache world snapshots in a folder so later shots do not have to simulate from zero, and exit non-zero on any exception or logged error. This is the tool everyone else will use to look at their work, so publish a first usable version as early as you can, document it in ${ROOT}/tools/runner/GameHost/README.md, and keep improving it.
+- Dynamic resolution and frame pacing sit behind a small interface so each host can implement them; define it in Game/App and give both a neutral default.
+- Developer overlay as in the brief, drawn with the interface toolkit when it exists and with a minimal text panel until then.
+- Tests: flow from title to result and back with fakes, loading in slices, command building from controls (steer, pedals, look, one action per tick), autosave timing, resume, retry with same and new seed, teardown leaves nothing behind, two sessions in a row identical, controls released on pause.`
+
+const ui = `TASK: the whole interface. You own ${PS}/Game/Ui/, ${PS}/Shaders/Ui*.shader, ${PS}/Resources/Ui/, ${PS}/Tests/PlayMode/Ui/ and ${ROOT}/tools/runner/Labs/Ui/. Your brief is "Interface" in GAME.md plus the art direction in PRESENTATION.md; the spec's sections 05, 06, 10, 11 and the UI rows (UI-*, RA-*, EQ-*, PH-*, CR-*, PE-01..04, AU-04, AU-05) of ${ROOT}/docs/checklist.json say what must be there. Meet all of it for the first milestone.
+
+The idea: an instrument, not an app. Barograph drum, field notebook, road sign. One signature element carries the whole game: a live pen trace of pressure and gust at the player, drawn as a strip chart along the top edge, that jumps when the storm passes; the same trace is the wordmark, the loading bar, the probe log and the spine of Chase Review. Bone ink on slate, hairlines, ticks, tabular figures, generous air, sharp corners. Amber means watch, red means danger to life. Fonts are in ${PS}/Resources/Fonts (Barlow Condensed for words, Fieldbook Mono for readings); text assets load by name through TextMeshPro in both hosts, see how the runner's FontBaker and the Unity editor scripts name them.
+
+Build
+1. UiKit: type scale, colour roles (with high contrast set), spacing on a 4 px grid at 1600x740 reference, hairline and tick drawing as MaskableGraphics, buttons with real press states and 48 dp minimum targets, segmented switches, sliders, sheets that slide from an edge, scroll lists with recycling, dialogs, focus ring and pad navigation, safe area, text scale to 1.6, left-handed mirroring, screen-size classes. Motion short and physical, none when ReducedMotion is on.
+2. In play: top strip (clock, pen trace, heading tape, speed, gear, fuel and temperature only when they matter, one guidance line); driving controls (steering as an arc wheel, slider or tilt; analogue brake and throttle by thumb travel; hand brake; horn; lights; wipers; signals; view); walking controls (floating stick, look area, sprint, crouch, brace); one contextual action whose label comes from PlayerState.Prompt; equipment sheet; probe placement with the reason it can or cannot go here; handheld anemometer; report composer that takes three taps (what, where it is relative to where you look, how sure); decision card that never pauses the storm; radio log and captions with direction arrows; objective list; damage and trouble notices that say what to do.
+3. Radar workstation: polar data from RadarScan to a crisp picture (choose the method that is sharp when zoomed and cheap: a polar lookup shader over a data texture is a good candidate), products, tilt, loop, scan age, range rings, value picker, markers with confidence, layers, warnings, probes, own position updating between sweeps, pinch, two-finger pan, north-up and heading-up, three palettes with legends, collapsed tablet and full page.
+4. Camera: viewfinder with focal length, aperture, shutter, focus, exposure and the advice line, shutter feedback, last picture and its score.
+5. Pages: title over the living district, outlook (map, sounding as a readable skew diagram, hodograph, indices with tap-to-explain, what could go wrong, gear, options, seed), characters and outfits with the IStage picture under three lights, loading, pause, result sheet with reasons for every line of money, Chase Review (map with tracks, damage and route; scrubber with layers; known versus recorded; tap a building to read the chain of causes; pictures; probe trace; retry and replay seed), field journal, demonstrations, settings with a live control-layout editor, credits and licences.
+All data read from the contract; every action goes through ControlState, ViewState or IGameFlow. Write realistic fakes for a lab that shows every page and state without a running game: empty, normal, extreme, long names, no signal, warnings active, damage everywhere, text scale 1.6, left-handed, 1280x720 and 2340x1080 with a cutout.
+
+Until the runner's interface layer works, write UiKit and pages and compile against the real Unity assemblies; then render the lab to PNG and iterate visually at least six rounds. Ask of every screen: could I use this with wet thumbs in a shaking truck, does the sky stay clear, would a designer at a good studio put it in a portfolio, does anything look like a template. Test input with scripted multi-touch: steer, brake and look at once; drag off a button; rotate the device; lose focus mid-drag.`
+
+phase('Build')
+const chain = (key, brief, reviewers) => async () => {
+  const first = await agent(common('p_' + key) + brief, { label: `${key}:build`, phase: 'Build', schema: REPORT })
+  if (!first) return null
+  const reviews = (await parallel(reviewers.map(([k, role]) => () => agent(common(`p_${key}_${k}`) + role + `
+
+You may only read the project and write in your own scratch folder. Run things yourself; do not trust the report.
+BUILD REPORT: ${JSON.stringify(first, null, 1)}`, { label: `${key}:${k}`, phase: 'Review', schema: CRITIQUE }).then(r => ({ reviewer: k, critique: r }))))).filter(Boolean)
+  const second = await agent(common('p_' + key) + brief + `
+
+A colleague built the first version (report below) and specialists reviewed it. You own it now. Read the code first, reproduce what was reported, fix every blocker and major problem and as many minor ones as you can, keep what they said to keep, and leave public names stable because other people use them.
+BUILD REPORT: ${JSON.stringify(first, null, 1)}
+REVIEWS: ${JSON.stringify(reviews, null, 1)}`, { label: `${key}:refine`, phase: 'Refine', schema: REPORT })
+  return { first, reviews, second }
+}
+const [appResult, uiResult] = await parallel([
+  chain('app', app, [['robust', 'You are a senior gameplay engineer who has shipped on Android. Attack the application shell: races between the worker and views, lost saves when the process is killed at each step, resume, double payout, sessions leaking into each other, long stalls, focus loss mid-action, garbage per frame, misuse of engine calls that differ between Unity and the runner. Write small programs or tests that break it.']]),
+  chain('ui', ui, [
+    ['design', 'You are a design director for premium games and instruments. Open every image of the interface lab, render more where needed, and judge composition, hierarchy, typography, spacing, consistency, originality and legibility over a bright amber sky and over black cloud. Be specific to the pixel: name the element, what is wrong, what it should be.'],
+    ['use', 'You are an accessibility and touch-usability specialist and also check correctness. Verify against the requirements in docs/checklist.json (UI-*, RA-*, EQ-*, PH-*, CR-*, AU-04, AU-05, PE-01..04, OW-13): what is missing or only looks present, whether targets are reachable and large enough on a 6.2 inch phone, multi-touch, left-handed, text scale 1.6, colour-blind safety, pad-only operation, unit switching, stale data honesty, wording. Read the code for wrong data, wrong units, wrong bearings.'],
+  ]),
+])
+return { app: appResult, ui: uiResult }

@@ -1,0 +1,131 @@
+export const meta = {
+  name: 'prairie-static-look',
+  description: 'Storm, sky and tornado renderer plus lighting and finish, built then criticised and refined twice',
+  phases: [{ title: 'Build' }, { title: 'Critique' }, { title: 'Refine' }, { title: 'Second look' }, { title: 'Final pass' }],
+}
+
+const ROOT = '/home/user/blinkshot/prairie-static'
+const PS = `${ROOT}/unity/PrairieStatic/Assets/PrairieStatic`
+const SCRATCH = '/tmp/claude-0/s/995252868865/scratchpad'
+
+const REPORT = {
+  type: 'object',
+  properties: {
+    summary: { type: 'string' },
+    files: { type: 'array', items: { type: 'string' } },
+    how_to_run: { type: 'array', items: { type: 'string' }, description: 'Exact commands that reproduce the images and tests' },
+    images: { type: 'array', items: { type: 'string' }, description: 'Absolute paths of the images worth looking at, each with a few words on what it shows' },
+    verified: { type: 'array', items: { type: 'string' } },
+    api_notes: { type: 'array', items: { type: 'string' } },
+    not_done: { type: 'array', items: { type: 'string' }, description: 'Missing, weak or untested. Be frank.' },
+  },
+  required: ['summary', 'files', 'how_to_run', 'images', 'verified', 'api_notes', 'not_done'],
+}
+const CRITIQUE = {
+  type: 'object',
+  properties: {
+    verdict: { type: 'string', description: 'Two or three honest sentences: would this pass in a premium 2026 release?' },
+    scores: { type: 'object', properties: { silhouette: { type: 'number' }, light: { type: 'number' }, motion: { type: 'number' }, scale: { type: 'number' }, detail: { type: 'number' }, technical: { type: 'number' } }, description: '0 to 5 each; only score what you examined' },
+    problems: {
+      type: 'array', items: {
+        type: 'object',
+        properties: { severity: { type: 'string', enum: ['blocker', 'major', 'minor'] }, where: { type: 'string', description: 'image and region, or file:line' }, what: { type: 'string' }, fix: { type: 'string', description: 'a concrete change, with numbers where possible' } },
+        required: ['severity', 'where', 'what', 'fix'],
+      },
+    },
+    keep: { type: 'array', items: { type: 'string' }, description: 'What already works and must not be lost' },
+  },
+  required: ['verdict', 'scores', 'problems', 'keep'],
+}
+
+const common = (work) => `You are on the PRAIRIE STATIC team: a premium storm-chasing game, Unity 6.3 LTS + URP 17.3, target Samsung Galaxy S25. The owner's first priorities are AAA visual quality, realistic tornado movement and atmospheric simulation. There is no Unity licence on this machine, so a small stand-in engine ("the runner", ${ROOT}/tools/runner, being written right now by a colleague) runs the same C# and HLSL headless on a software GPU.
+
+READ FIRST, in full: ${ROOT}/docs/design/PRESENTATION.md, ${ROOT}/docs/design/GAME.md, ${ROOT}/docs/design/ASSETS.md, ${ROOT}/docs/ARCHITECTURE.md, ${ROOT}/docs/PRODUCTION_SPEC.txt (opening, sections 03, 04, 09, 11, 12), ${PS}/Game/Core/*.cs, ${PS}/Game/Rendering/{FramePasses,PsGlobals}.cs, ${PS}/Simulation/Contract/Atmosphere.cs.
+
+GROUND RULES
+- About seventeen people share this tree and this machine (4 cores, 15 GB RAM). Touch only the files your task names. Never use git to change files, never commit, never delete what you did not make.
+- Private scratch: ${SCRATCH}/${work}. Keep commands near a minute. Software rendering is slow: set LP_NUM_THREADS=2, work at small sizes (for example 640x296 output) while iterating and save larger frames for checks.
+- Do not open or copy Unity package source. No GitHub downloads. No third-party shader code unless its licence is permissive and recorded in your report.
+- No real photographs are available offline; judge against your knowledge of real storm photography and video, and be hard on yourself.
+- Look at every image you make with the Read tool. Report honestly.
+
+`
+
+const stormBuild = `TASK: build the storm, sky and tornado renderer. You own ${PS}/Game/Rendering/Storm/, ${PS}/Shaders/Storm*.shader, ${PS}/Shaders/Sky*.shader, ${PS}/Shaders/Include/PrairieAir.hlsl, ${PS}/Shaders/Include/Storm*.hlsl and ${ROOT}/tools/runner/Labs/Storm/ (the storm lab). Your brief is "Storm and sky" in GAME.md; meet all of it.
+
+Order of work
+1. In the first minutes publish ${PS}/Shaders/Include/PrairieAir.hlsl with the final function names from GAME.md and working code against the textures in PsGlobals, so the lighting programmer can start. Refine it later without renaming.
+2. While the runner is being finished, write the shaders and C#, and check HLSL with glslangValidator -D -V plus spirv-cross --version 320 --es (both installed). If ${ROOT}/tools/runner/ShaderBaker and Headless are not usable yet, make a throwaway harness in your scratch folder (EGL surfaceless + GLES 3.2 through P/Invoke works; a small spike is in ${SCRATCH}/spike/egl) and switch to the runner as soon as it works. ${PS}/Shaders/Include/PsCore.hlsl belongs to the runner core author; if it does not exist yet, use a temporary copy in your scratch folder.
+3. Input states: the vortex and weather modules (${PS}/Simulation/{Weather,Vortices}) are being written now. Start from hand-made StormCellState and VortexState values in the storm lab (a plausible classic supercell: base 1000 m, updraft radius 2600 m, top 13 km, lean and anvil to the east-north-east, wall cloud radius 900 m, clear slot from the south-west; tornadoes from a 25 m rope to a 400 m wedge), then use the real modules when they compile.
+
+Design guidance (a strong starting point, improve where you can prove it)
+- Clouds this dense are nearly surfaces. Sphere-trace a conservative distance bound of the shaped volumes to skip empty air, then take 8 to 14 short steps into the edge until opacity saturates. Rain is thin and wide: fewer long steps with analytic integration. The funnel needs fine steps inside its own bounds and a finer target (half resolution in a screen rectangle), because at 15 km it is only about 20 pixels wide.
+- Storm character comes from the large forms: helical striations as stacked laminar plates on the lower barrel (radius modulated by smooth steps in height with angle-dependent phase, 150 to 300 m spacing, a few per cent deep, fading irregularly), crisp cauliflower from inverted cellular noise displacement at 400, 150 and 50 m above, a hard flat anvil shelf with a sharp upwind edge, mammatus as smooth pendulous lobes lit from the side.
+- The underside must not be a black sheet. Build a small "horizon light" map under the base that knows how far each point is from the open sky in several directions, so the base glows near the bright slot and darkens toward the core; add amber ground bounce and blue sky ambient. The low sun reaches under the base: funnel, rain curtains and dust catch it on their west side.
+- Funnel detail lives in coordinates that rotate with the core at TwistPhase and shear outside it at the profile's own angular speed (two phases, cross-faded, so shear never winds up). Combine large helical folds, medium filaments and fine torn edges. Inner detail faster, outer curtains slower. The condensation surface is displaced, translucent at its limb, denser on the axis side, hollow for two-celled vortices.
+- Dust: a low skirt drawn inward along spiral streaks at the ground, a bowl thrown outward above, thicker than the funnel when the soil is dry, coloured by SoilRedness and rubble. Large pieces are drawn elsewhere.
+- Subvortices are separate short columns leaning round the parent with their own dust; several must be readable at once and break apart naturally.
+- Rain: a texture of surface rain and hail around the cell filled in slices from ctx.Weather.SampleAtmosphere; height shifts it by wind and fall time; streaks; hard inflow edge; holes.
+- Temporal accumulation must not smear the funnel: clamp to the neighbourhood, weight new samples up where vortex coverage is high.
+- Phone budget: 4.5 ms at quarter-ish resolution on an Adreno 830. Count texture fetches and report an estimate per pixel at each quality level. No compute, no buffers, texture data only, uniform arrays small.
+
+Deliver: StormRenderer (IGameView, Order 60, registers FramePasses), all tables and maps, PrairieAir.hlsl, the storm lab with named states and cameras (pull-off view at 18:41 toward the west-north-west; whole storm from 25 km south-east; directly under the base looking up at the wall cloud; condensation gap with dust; multiple vortex; rope-out; wedge; rain-wrapped; inside heavy rain; lightning from inside; cab-like dark frame; elevated funnel; satellite; horizontal tube), a contact sheet, short frame sequences (12 to 24 frames laid out as strips) for motion, the rotation-rate test, the silhouette-versus-quality test and the NaN and firefly test. Iterate on the images at least six full rounds before you hand over. The bar: someone who has chased storms pauses and says "that is what it looks like".`
+
+const frameBuild = `TASK: lighting, surface shading and the finished frame. You own ${PS}/Game/Rendering/Frame/, ${PS}/Shaders/{Lit,LitCutout,LitTwoSided,Skin,Hair,Emissive}.shader, ${PS}/Shaders/Post*.shader, ${PS}/Shaders/Include/{PrairieLighting,Surface*,Post*}.hlsl and ${ROOT}/tools/runner/Labs/Look/. Your brief is "Frame, lighting and surfaces" in GAME.md; meet all of it.
+
+Everyone who draws anything opaque depends on you, so publish early: within the first half hour PrairieLighting.hlsl with the final PsSurface struct and function names, and a Lit shader that compiles, using the property names in ${PS}/Game/Core/MaterialLibrary.cs. Improve quality behind stable names afterwards. PrairieAir.hlsl (cloud shadow, irradiance and environment lookups) comes from the storm programmer, who is publishing it in the same minutes; ${PS}/Shaders/Include/PsCore.hlsl comes from the runner core author. Until they exist use temporary copies in your scratch folder. Check HLSL with glslangValidator -D -V plus spirv-cross --version 320 --es, and use the runner (${ROOT}/tools/runner Headless and ShaderBaker) as soon as it works.
+
+Points that decide whether it looks expensive
+- Low amber sun at 4 degrees plus a huge dim blue-grey dome. Shadows are long and soft-edged with distance; anything facing away from the slot is lit by cool sky, anything facing it by warm horizon. Get irradiance and occlusion right and ordinary materials look real; get it wrong and everything looks like plastic.
+- Specular: energy-conserving GGX with roughness-aware occlusion of reflections, horizon fade, multiple-scattering compensation; normal-map filtering so wet asphalt and corrugated tin do not sparkle; sun glitter on wet roads toward the slot is a hero effect.
+- PsWet: porosity-based darkening, saturation, puddles filling from the height channel, ripples driven by rain rate, streaks on vertical surfaces, drying at edges. Mud and dust layers from vertex colours and material parameters.
+- Skin: warm transmission at ears and nostrils when backlit, soft terminator, two specular lobes. Hair: two shifted lobes and forward scatter. Emissive: screens readable at night but not glowing at dusk.
+- Exposure on the GPU (1x1 history texture): slow, protects the bright slot while keeping foreground readable, separate behaviour inside a cab, override from PhotoSettings. Finish pass: bloom from a small pyramid with a soft knee, filmic curve with graceful highlights (amber must stay amber, not go yellow-white or magenta), subtle grade, FXAA or better, sharpened upscale from dynamic resolution, lens-water hook used by Effects, dither, optional photo look. No vignette heavier than 5 per cent, no chromatic aberration, no film-grain gimmicks.
+- Cost on the phone: opaque pixel shader under about 110 math instructions plus 5 fetches at High; finish under 1.2 ms. No keyword explosions: at most two multi_compile_local switches per shader.
+
+Deliver FrameLighting (IGameView, Order 20: drives the directional Light from SolarPosition and the storm, clock globals, exposure), the finish pass, the shaders, the look lab (material spheres and panels: painted metal clean, dusty, wet; galvanised tin; asphalt dry, damp, puddled; concrete; clapboard; glass-like; skin; hair; cloth; under five lights: amber slot, deep shade under the base, overcast rain, headlamps only, lightning flash), numeric tests (white furnace, energy with roughness, continuity at grazing angles, no NaN) and contact sheets. Iterate on what you see at least five rounds.`
+
+phase('Build')
+const stormChain = async () => {
+  const first = await agent(common('l_storm') + stormBuild, { label: 'storm:build', phase: 'Build', schema: REPORT })
+  if (!first) return null
+  const eyes = [
+    ['art', `You are a storm photographer and film colourist reviewing the storm renderer for a premium game. Look at the shapes, light, scale, depth, colour and edges of every image as if it were a photograph someone claims is real. Name exactly what gives it away as computer graphics and how to fix it.`],
+    ['science', `You are a tornado researcher and veteran chaser. Check structure and motion: storm anatomy and placement relative to storm motion and inflow, wall cloud and clear slot geometry, striation and rotation direction (cyclonic seen from below and from the side), apparent rotation rates versus the state's MesoVmax and Vtan, funnel shapes, dust behaviour, subvortices, rain curtains, life cycle continuity. Render your own frame strips with the storm lab to judge motion. Read the shader code where the picture looks wrong.`],
+    ['engine', `You are a mobile GPU programmer who ships on Adreno. Read all storm shaders and C#: correctness (NaN, precision on mediump, depth reconstruction, reversed-Z, history validity on camera cuts, resolution changes, second cameras), texture-fetch and step counts per quality level, bandwidth, overdraw, garbage per frame, Unity URP compatibility (CBUFFER layout, no unsupported intrinsics, both Vulkan and GLES 3.2), equality of silhouettes between quality levels, and whether the storm lab tests really test what they claim. Run them.`],
+  ]
+  const review = (n, round) => parallel(eyes.slice(0, n).map(([k, role]) => () => agent(common('l_storm_' + k) + role + `
+
+You may only read the project and write in your own scratch folder. The builder's report:
+${JSON.stringify(round, null, 1)}
+
+Open the images listed (Read tool), re-render others with the lab where needed, and give a precise, prioritised critique. Score 0 to 5 like a harsh jury: 3 means shippable in an ordinary game, 5 means indistinguishable from good footage.`, { label: `storm:${k}`, phase: round === first ? 'Critique' : 'Second look', schema: CRITIQUE }).then(r => ({ reviewer: k, critique: r }))))
+  const notes1 = (await review(3, first)).filter(Boolean)
+  const second = await agent(common('l_storm') + stormBuild + `
+
+A colleague built the first version (report below) and three specialists reviewed it. You now own it. Read the code before changing anything, reproduce the images, then fix every blocker and major problem and as many minor ones as you can, without losing what they said to keep. If you disagree with a point, prove it with an image or a number. Iterate visually for at least six rounds.
+BUILD REPORT: ${JSON.stringify(first, null, 1)}
+REVIEWS: ${JSON.stringify(notes1, null, 1)}`, { label: 'storm:refine', phase: 'Refine', schema: REPORT })
+  if (!second) return { first, notes1 }
+  const notes2 = (await review(2, second)).filter(Boolean)
+  const third = await agent(common('l_storm') + stormBuild + `
+
+This renderer has been built, reviewed, refined and reviewed again. You own the final pass. Reproduce the images, fix the remaining problems in order of how much a player would notice them, and leave the code clean, documented where it is not obvious, and tested. Finish with a full contact sheet and motion strips.
+CURRENT STATE: ${JSON.stringify(second, null, 1)}
+REVIEWS: ${JSON.stringify(notes2, null, 1)}`, { label: 'storm:final', phase: 'Final pass', schema: REPORT })
+  return { first, notes1, second, notes2, third }
+}
+const frameChain = async () => {
+  const first = await agent(common('l_frame') + frameBuild, { label: 'frame:build', phase: 'Build', schema: REPORT })
+  if (!first) return null
+  const critique = await agent(common('l_frame_review') + `You are a lighting lead who has shipped photoreal mobile games. Review the lighting, surface shaders and finish pass. Read the code for physical and numerical errors, mobile cost and URP compatibility; re-render the look lab and judge every material against how it really looks at dusk under a storm. You may only read the project and write in your own scratch folder.
+BUILD REPORT: ${JSON.stringify(first, null, 1)}`, { label: 'frame:review', phase: 'Critique', schema: CRITIQUE })
+  const second = await agent(common('l_frame') + frameBuild + `
+
+A colleague built the first version (report below) and a lighting lead reviewed it. You now own it. Reproduce, fix every blocker and major problem and as many minor ones as you can, keep what works and keep all public names stable because other people already use them.
+BUILD REPORT: ${JSON.stringify(first, null, 1)}
+REVIEW: ${JSON.stringify(critique, null, 1)}`, { label: 'frame:refine', phase: 'Refine', schema: REPORT })
+  return { first, critique, second }
+}
+const [storm, frame] = await parallel([stormChain, frameChain])
+return { storm, frame }

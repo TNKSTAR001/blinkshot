@@ -1,0 +1,57 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using PrairieStatic.Sim;
+
+namespace PrairieStatic.Tests.Acceptance
+{
+    /// <summary>A whole world made of the product's own parts, with the few questions the acceptance tests ask of it.</summary>
+    sealed class Evening
+    {
+        public readonly SimWorld World; public SimContext C => World.Context;
+        Evening(SimWorld world) { World = world; }
+
+        public static Evening Open(string scenario, Action<ScenarioDef> change = null)
+        {
+            ScenarioDef d = Scenarios.Create(scenario) ?? throw new ArgumentException("No scenario " + scenario); change?.Invoke(d); return new Evening(new SimWorld(SystemRegistry.Standard(), d));
+        }
+        /// <summary>What closing the game and opening it again does: everything goes through text and comes back into new objects.</summary>
+        public Evening CloseAndReopen() => new Evening(SimWorld.Load(SystemRegistry.Standard(), SaveNode.Parse(World.Save().ToJson())));
+
+        public void RunTo(double seconds, CommandFeed feed = null) { int end = (int)Math.Round(seconds * SimConstants.TickRate); while (C.Tick < end) Step(feed); }
+        public void Step(CommandFeed feed = null) { PlayerCommand c = default; feed?.Invoke(C, out c); World.Step(c); }
+
+        /// <summary>Runs on frames of the given lengths, as a phone would, and stops exactly at a tick so that two runs can be compared bit by bit.</summary>
+        public void RunFrames(int endTick, Func<int, double> frame, CommandFeed feed)
+        {
+            for (int i = 0; C.Tick < endTick - SimWorld.MostTicksPerAdvance; i++) World.Advance(frame(i), feed);
+            while (C.Tick < endTick) Step(feed);
+        }
+
+        public List<SimEvent> Events(Func<SimEvent, bool> which) { var l = new List<SimEvent>(); for (int i = 0; i < C.Events.Count; i++) { SimEvent e = C.Events[i]; if (which(e)) l.Add(e); } return l; }
+        public List<SimEvent> Chain(SimEvent e) { var l = new List<SimEvent>(); C.Events.GetChain(e.Id, l); return l; }
+        public string Explained(SimEvent e) { var l = new List<string>(); C.Recorder.Explain(e.Id, l); return string.Join(" → ", l); }
+        public StructureInstance House(string name) { foreach (StructureInstance s in C.Structures.All) if (s.Placement.Name == name) return s; throw new ArgumentException("No structure called " + name); }
+
+        /// <summary>One line per system whose saved state differs, with the first place where it does.</summary>
+        public static string Difference(SimWorld a, SimWorld b, params string[] except)
+        {
+            SaveNode x = a.Save(), y = b.Save(); var s = new StringBuilder(); var skip = new HashSet<string>(except);
+            if (!skip.Contains("events")) Compare("events", x["events"], y["events"], s); foreach (string name in SimWorld.SystemNames) if (!skip.Contains(name)) Compare(name, x["systems"][name], y["systems"][name], s); return s.ToString();
+        }
+        static void Compare(string name, SaveNode a, SaveNode b, StringBuilder s)
+        {
+            string x = a.ToJson(), y = b.ToJson(); if (x == y) return; int i = 0, n = Math.Min(x.Length, y.Length); while (i < n && x[i] == y[i]) i++; int from = Math.Max(0, i - 60);
+            s.Append(name).Append(" differs at character ").Append(i).Append(": …").Append(x, from, Math.Min(120, x.Length - from)).Append("… against …").Append(y, from, Math.Min(120, y.Length - from)).AppendLine("…");
+        }
+
+        /// <summary>Several worlds at once, one per thread. Nothing in the simulation may be shared between them, so this also finds hidden static state.</summary>
+        public static T[] AtOnce<T>(params Func<T>[] runs) { var r = new T[runs.Length]; Parallel.For(0, runs.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Math.Min(4, Environment.ProcessorCount)) }, i => r[i] = runs[i]()); return r; }
+
+        public static string F(double v, string format = "0.0") => v.ToString(format, CultureInfo.InvariantCulture);
+        public static void Say(string text) => TestContext.Progress.WriteLine(text);
+    }
+}

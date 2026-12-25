@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Builds the game for a machine without a screen and runs it. What it can do: gamehost --help and README.md next to this file.
+
+Options for the build itself, before or among the others:
+  --build-only             build and print the program's folder
+  --leave-out Land,Audio   build without these: Actors Camera Fields Frame Land Structures Effects Storm Audio Ui Session Canvas
+  --exact                  no fallbacks: everything has to compile as it is
+Several launches of the same build cost nothing extra; the build is shared by everybody on the machine."""
+import os, re, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__)); RUNNER = os.path.dirname(HERE); sys.path.insert(0, os.path.join(RUNNER, "Game")); sys.dont_write_bytecode = True
+from quickbuild import Builder, BuildFailed
+
+GAME = os.path.join(RUNNER, "../../unity/PrairieStatic/Assets/PrairieStatic/Game")
+# Folder -> what has to be left out when a file in it does not compile.
+FOLDERS = [("Rendering/Frame/", ["Frame"]), ("Rendering/Storm/", ["Storm"]), ("Actors/", ["Actors", "Camera"]), ("World/", ["Fields", "Land"]), ("Structures/", ["Structures"]), ("Effects/", ["Effects"]), ("Audio/", ["Audio"]), ("Ui/", ["Ui"])]
+IDS = {"actors": "Actors", "camera": "Camera", "fields": "Fields", "frame": "Frame", "land": "Land", "structures": "Structures", "effects": "Effects", "storm": "Storm", "audio": "Audio", "interface": "Ui"}
+
+
+def blame(errors):
+    """Which modules the errors are about: {module: first error}. Errors in the application itself point at the view it names."""
+    out, game = {}, os.path.normpath(GAME) + "/"
+    for file, line, code, text in errors:
+        f = os.path.normpath(file)
+        if not f.startswith(game): continue
+        local = f[len(game):]; said = f"{local}({line}) {code} {text}"
+        for folder, names in FOLDERS:
+            if local.startswith(folder):
+                for n in names: out.setdefault(n, said)
+        if local == "App/GameViews.cs":
+            m = re.search(r'\("(\w+)"', open(f).read().splitlines()[line - 1])
+            if m and m.group(1) in IDS: out.setdefault(IDS[m.group(1)], said)
+    return out
+
+
+def build(without, exact):
+    say = lambda s: print(s, file=sys.stderr); left = {}
+    while True:
+        names = sorted(set(without) | set(left)); b = Builder({"Without": "+".join(names)} if names else {}, say, not exact)
+        try: program = b.program(os.path.join(HERE, "GameHost.csproj")); break
+        except BuildFailed as e:
+            new = {k: v for k, v in blame(e.errors).items() if k not in names}
+            if exact or not new:
+                for f, line, code, text in e.errors[:30]: say(f"{os.path.relpath(f)}({line}): {code} {text}")
+                say(str(e) if e.errors else e.output); raise SystemExit(1)
+            left.update(new)
+    for name, why in sorted(left.items()): say(f"left out, does not compile right now: {name}\n  {why}")
+    return program
+
+
+def main():
+    args, without, exact, only, i = [], [], False, False, 1
+    while i < len(sys.argv):
+        a = sys.argv[i]
+        if a == "--build-only": only = True
+        elif a == "--exact": exact = True
+        elif a == "--leave-out" or a.startswith("--leave-out="):
+            if "=" not in a: i += 1
+            without += re.split("[,+]", a.split("=", 1)[1] if "=" in a else sys.argv[i])
+        else: args.append(a)
+        i += 1
+    if not args and not only: print(__doc__)
+    program = build(without, exact)
+    if only: print(os.path.dirname(program)); return
+    os.environ.setdefault("PRAIRIE_RESOURCES", os.path.normpath(os.path.join(GAME, "../Resources"))); os.environ.setdefault("LP_NUM_THREADS", "2")
+    sys.stdout.flush(); sys.stderr.flush(); os.execvp("dotnet", ["dotnet", program] + args)
+
+
+main()

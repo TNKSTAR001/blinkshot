@@ -1,0 +1,30 @@
+[
+ {
+  "asset": "earshot 1.0.0 (66 sounds: steps, doors, latches, paper, cloth, camera shutters and similar)",
+  "creator": "Leon Lin",
+  "source": "https://github.com/Leonxlnx/earshot",
+  "licence": "MIT",
+  "obtained": "npm @storytype/sounds-earshot 1.6.1; who recorded the public-domain takes behind them is in files/CREDITS-RECORDINGS.md there"
+ },
+ {
+  "asset": "Impact Sounds, RPG Audio",
+  "creator": "Kenney",
+  "source": "https://kenney.nl/assets",
+  "licence": "CC0-1.0",
+  "obtained": "npm game-sound-effects 0.2.6 and media-cut-workbench-sounds-sfx 0.1.0"
+ },
+ {
+  "asset": "SFX Kit (interface, mechanical, writing and drawing)",
+  "creator": "Wyzowl",
+  "source": "https://www.npmjs.com/package/@fastmotion/sfx",
+  "licence": "CC0-1.0",
+  "obtained": "npm @fastmotion/sfx 0.7.0"
+ },
+ {
+  "asset": "Books, Paper, Writing (one page turn)",
+  "creator": "Ben Burnes",
+  "source": "https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds",
+  "licence": "CC0-1.0",
+  "obtained": "npm media-cut-workbench-sounds-sfx 0.1.0"
+ }
+]
